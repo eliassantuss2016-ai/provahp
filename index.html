@@ -72,7 +72,7 @@
 
         <!-- Main Container -->
         <main class="flex-grow max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
-            <!-- Clean Welcome Card (Before Identification) -->
+            <!-- Clean Welcome Card -->
             <section id="welcome-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-10 text-center">
                 <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-4">
                     Aliança Médica de Mesa
@@ -98,7 +98,7 @@
                 </div>
             </section>
 
-            <!-- Identification Card (Step 0) -->
+            <!-- Identification Card -->
             <section id="intro-card" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
                 <div class="mb-6">
                     <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-3">
@@ -108,7 +108,7 @@
                         Identificação do Candidato
                     </h2>
                     <p class="mt-2 text-sm text-slate-600 leading-relaxed">
-                        Avaliação da <strong>Aliança Médica de Mesa</strong> elaborada por <strong>Equipe Diretiva</strong>.
+                        Avaliação da <strong>Aliança Médica de Mesa</strong> elaborada por <strong>Dr. Vinicius Caelen</strong>.
                         O exame possui 13 questões técnicas exibidas uma por vez em ordem aleatória sem repetição, sem retorno e sem reinício após a conclusão.
                     </p>
                 </div>
@@ -143,7 +143,7 @@
                 </div>
             </section>
 
-            <!-- Active Exam Card (Steps 1..13) -->
+            <!-- Active Exam Card -->
             <section id="exam-card" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
                 <div class="flex items-center justify-between gap-3 pb-4 mb-6 border-b border-slate-100">
                     <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md">
@@ -174,7 +174,7 @@
                 </div>
             </section>
 
-            <!-- Completion Card (Candidate only requests retake; Command authorizes) -->
+            <!-- Completion Card -->
             <section id="completion-card" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
                 <div class="text-center max-w-lg mx-auto">
                     <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-4">
@@ -201,7 +201,7 @@
                     </div>
                 </div>
 
-                <p id="submission-status-note" class="mt-4 text-xs text-slate-500 text-center">
+                <p id="submission-status-note" class="mt-4 text-xs text-slate-500 text-center break-words">
                     Aguardando envio para a análise de comandos.
                 </p>
 
@@ -224,7 +224,7 @@
                 </div>
             </section>
 
-            <!-- Restricted Command Area (Unlocked via Footer Gear + Password) -->
+            <!-- Restricted Command Area -->
             <section id="command-panel-card" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
                 <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-slate-100">
                     <div>
@@ -253,14 +253,14 @@
                     </div>
                 </div>
 
-                <!-- Retake Requests & Authorization Queue inside Command Area -->
+                <!-- Retake Requests Queue -->
                 <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
                     <div class="flex items-center justify-between gap-2 mb-3">
                         <p class="text-xs font-bold uppercase tracking-wider text-amber-900">
                             Pedidos de Refazer Prova
                         </p>
                         <span id="cmd-retake-count-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900">
-                            0 pedido(s)
+                            0 pendente(s)
                         </span>
                     </div>
                     <div id="cmd-retake-requests-list" class="space-y-2"></div>
@@ -304,14 +304,14 @@
                     </select>
                 </div>
 
-                <p id="cmd-sync-status" class="text-xs text-slate-500 mb-4"></p>
+                <p id="cmd-sync-status" class="text-xs text-slate-500 mb-4 break-words"></p>
 
                 <!-- Records List -->
                 <div id="cmd-records-list" class="space-y-3"></div>
             </section>
         </main>
 
-        <!-- Password Modal for Command Gear Only -->
+        <!-- Password Modal -->
         <div id="command-auth-modal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-4">
             <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6">
                 <h3 class="text-base font-bold text-slate-900">Acesso Restrito de Comandos</h3>
@@ -370,7 +370,7 @@
     <script>
         const SUPABASE_CONFIG = {
             url: 'https://vvhgipkuyvypuwchynos.supabase.co',
-            anonKey: 'Sb_publishable_1WC8otda6Z5pxdsnCGtyIA_-szqKIJZ',
+            anonKey: 'sb_publishable_1WC8otda6Z5pxdsnCGtyIA_-szqKIJZ',
             tableName: 'avaliacoes_medicas'
         };
 
@@ -992,14 +992,33 @@
         }
 
         function getSupabaseRestBase() {
-            const cleaned = (SUPABASE_CONFIG.url || '').trim().replace(/\/+$/, '');
+            let cleaned = (SUPABASE_CONFIG.url || '').trim().replace(/\/+$/, '');
             if (!cleaned) return '';
+            if (!/^https?:\/\//i.test(cleaned)) {
+                cleaned = `https://${cleaned}`;
+            }
             if (cleaned.endsWith('/rest/v1')) return cleaned;
             return `${cleaned}/rest/v1`;
         }
 
         function isSupabaseConfigured() {
             return Boolean(getSupabaseRestBase() && (SUPABASE_CONFIG.anonKey || '').trim() && SUPABASE_CONFIG.tableName);
+        }
+
+        async function parseSupabaseErrorMessage(res) {
+            try {
+                const text = await res.text();
+                if (!text) return `HTTP ${res.status}`;
+                try {
+                    const data = JSON.parse(text);
+                    const detail = data?.message || data?.error || data?.hint || text;
+                    return `HTTP ${res.status}: ${detail}`;
+                } catch (_) {
+                    return `HTTP ${res.status}: ${text.slice(0, 180)}`;
+                }
+            } catch (_) {
+                return `HTTP ${res.status}`;
+            }
         }
 
         async function sendResultToSupabaseOnce(results) {
@@ -1018,7 +1037,7 @@
             appendLocalCommandRecord(payload);
 
             if (!isSupabaseConfigured()) {
-                return { ok: true, remote: false };
+                return { ok: true, remote: false, info: 'Configuração do Supabase ausente.' };
             }
 
             try {
@@ -1027,16 +1046,25 @@
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'apikey': SUPABASE_CONFIG.anonKey,
-                        'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`,
+                        'apikey': SUPABASE_CONFIG.anonKey.trim(),
+                        'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey.trim()}`,
                         'Prefer': 'return=minimal'
                     },
                     body: JSON.stringify(payload)
                 });
-                return { ok: res.ok, remote: res.ok };
+
+                if (!res.ok) {
+                    const errMsg = await parseSupabaseErrorMessage(res);
+                    return { ok: false, remote: false, info: errMsg };
+                }
+
+                return { ok: true, remote: true, info: 'Salvo no Supabase.' };
             } catch (err) {
-                console.warn('Falha ao enviar registro ao Supabase:', err);
-                return { ok: true, remote: false };
+                return {
+                    ok: false,
+                    remote: false,
+                    info: `Erro de rede/conexão: ${err?.message || 'falha ao acessar Supabase'}`
+                };
             }
         }
 
@@ -1061,7 +1089,7 @@
             if (isSendingExam) {
                 sendBtn.disabled = true;
                 sendLabel.textContent = 'ENVIANDO...';
-                statusNoteEl.textContent = 'Enviando registro para a análise de comandos...';
+                statusNoteEl.textContent = 'Enviando registro para o Supabase...';
                 return;
             }
 
@@ -1069,9 +1097,9 @@
                 sendBtn.disabled = true;
                 sendLabel.textContent = 'ENVIADO';
                 if (retakeStatus === 'authorized') {
-                    statusNoteEl.textContent = 'Refazer prova autorizado pelo comando. Clique em INICIAR NOVA PROVA para recomeçar.';
+                    statusNoteEl.textContent = 'Enviado. Refazer prova autorizado pelo comando — clique em INICIAR NOVA PROVA.';
                 } else if (retakeStatus === 'pending') {
-                    statusNoteEl.textContent = 'Enviado para análise. Pedido de refazer prova aguardando autorização do comando.';
+                    statusNoteEl.textContent = 'Enviado. Pedido de refazer prova aguardando autorização do comando.';
                 } else {
                     statusNoteEl.textContent = 'Enviado para a análise de comandos.';
                 }
@@ -1082,7 +1110,7 @@
             sendLabel.textContent = 'ENVIAR';
 
             if (retakeStatus === 'authorized') {
-                statusNoteEl.textContent = 'Refazer prova autorizado pelo comando. Clique em INICIAR NOVA PROVA para recomeçar.';
+                statusNoteEl.textContent = 'Refazer prova autorizado pelo comando — clique em INICIAR NOVA PROVA.';
             } else if (retakeStatus === 'pending') {
                 statusNoteEl.textContent = 'Pedido de refazer prova enviado para o comando. Aguarde a autorização.';
             } else {
@@ -1098,16 +1126,22 @@
             const results = calculateResults();
             const outcome = await sendResultToSupabaseOnce(results);
 
-            state.submittedRemote = true;
-            saveStateToStorage();
             isSendingExam = false;
-            syncCompletionButtons();
 
-            const statusNoteEl = document.getElementById('submission-status-note');
-            if (statusNoteEl && getCurrentCandidateRetakeStatus() === 'none') {
-                statusNoteEl.textContent = outcome.remote
-                    ? 'Enviado para a análise de comandos.'
-                    : 'Registro salvo para a análise de comandos.';
+            if (outcome.remote) {
+                state.submittedRemote = true;
+                saveStateToStorage();
+                syncCompletionButtons();
+                const statusNoteEl = document.getElementById('submission-status-note');
+                if (statusNoteEl && getCurrentCandidateRetakeStatus() === 'none') {
+                    statusNoteEl.textContent = 'Enviado com sucesso para o Supabase.';
+                }
+            } else {
+                syncCompletionButtons();
+                const statusNoteEl = document.getElementById('submission-status-note');
+                if (statusNoteEl) {
+                    statusNoteEl.textContent = `Salvo localmente. Retorno do Supabase: ${outcome.info}`;
+                }
             }
         }
 
@@ -1166,13 +1200,14 @@
                 const res = await fetch(endpoint, {
                     method: 'GET',
                     headers: {
-                        'apikey': SUPABASE_CONFIG.anonKey,
-                        'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`
+                        'apikey': SUPABASE_CONFIG.anonKey.trim(),
+                        'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey.trim()}`
                     }
                 });
 
                 if (!res.ok) {
-                    throw new Error(`HTTP ${res.status}`);
+                    const errMsg = await parseSupabaseErrorMessage(res);
+                    throw new Error(errMsg);
                 }
 
                 const remoteRecords = await res.json();
@@ -1196,11 +1231,10 @@
                 });
 
                 commandRecordsCache = merged;
-                if (statusEl) statusEl.textContent = 'Registros sincronizados com o Supabase.';
+                if (statusEl) statusEl.textContent = `Sincronizado com o Supabase (${(remoteRecords || []).length} na nuvem).`;
             } catch (err) {
-                console.warn('Falha ao buscar registros no Supabase:', err);
                 commandRecordsCache = localRecords;
-                if (statusEl) statusEl.textContent = 'Sem resposta remota no momento; exibindo histórico local.';
+                if (statusEl) statusEl.textContent = `Falha no Supabase (${err?.message || 'erro'}) — exibindo histórico local.`;
             }
 
             renderCommandPanel();
@@ -1225,8 +1259,8 @@
                         await fetch(deleteUrl, {
                             method: 'DELETE',
                             headers: {
-                                'apikey': SUPABASE_CONFIG.anonKey,
-                                'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`,
+                                'apikey': SUPABASE_CONFIG.anonKey.trim(),
+                                'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey.trim()}`,
                                 'Prefer': 'return=minimal'
                             }
                         });
