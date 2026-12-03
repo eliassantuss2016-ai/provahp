@@ -263,6 +263,7 @@
                             0 pendente(s)
                         </span>
                     </div>
+                    <p id="cmd-retake-sync-status" class="text-[11px] text-amber-900/75 mb-2.5 break-words"></p>
                     <div id="cmd-retake-requests-list" class="space-y-2"></div>
                 </div>
 
@@ -371,7 +372,8 @@
         const SUPABASE_CONFIG = {
             url: 'https://vvhgipkuyvypuwchynos.supabase.co',
             anonKey: 'sb_publishable_1WC8otda6Z5pxdsnCGtyIA_-szqKIJZ',
-            tableName: 'avaliacoes_medicas'
+            tableName: 'avaliacoes_medicas',
+            retakeTableName: 'solicitacoes_refazer_prova'
         };
 
         const COMMAND_ACCESS_PASSWORD = 'PROVAHP01';
@@ -541,8 +543,11 @@
         let timerInterval = null;
         let commandAuthenticated = false;
         let commandRecordsCache = [];
+        let retakeRequestsCache = [];
+        let retakeSyncMessage = '';
         let previousViewBeforeCommands = 'welcome-card';
         let isSendingExam = false;
+        let isRequestingRetake = false;
 
         function escapeHtml(value) {
             return String(value ?? '')
@@ -578,6 +583,46 @@
             const mins = Math.floor(safeSecs / 60);
             const secs = safeSecs % 60;
             return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function getSupabaseRestBase() {
+            let cleaned = (SUPABASE_CONFIG.url || '').trim().replace(/\/+$/, '');
+            if (!cleaned) return '';
+            if (!/^https?:\/\//i.test(cleaned)) {
+                cleaned = `https://${cleaned}`;
+            }
+            if (cleaned.endsWith('/rest/v1')) return cleaned;
+            return `${cleaned}/rest/v1`;
+        }
+
+        function isSupabaseConfigured() {
+            return Boolean(getSupabaseRestBase() && (SUPABASE_CONFIG.anonKey || '').trim() && SUPABASE_CONFIG.tableName);
+        }
+
+        function getSupabaseHeaders(extra = {}) {
+            const key = (SUPABASE_CONFIG.anonKey || '').trim();
+            return {
+                'Content-Type': 'application/json',
+                'apikey': key,
+                'Authorization': `Bearer ${key}`,
+                ...extra
+            };
+        }
+
+        async function parseSupabaseErrorMessage(res) {
+            try {
+                const text = await res.text();
+                if (!text) return `HTTP ${res.status}`;
+                try {
+                    const data = JSON.parse(text);
+                    const detail = data?.message || data?.error || data?.hint || text;
+                    return `HTTP ${res.status}: ${detail}`;
+                } catch (_) {
+                    return `HTTP ${res.status}: ${text.slice(0, 180)}`;
+                }
+            } catch (_) {
+                return `HTTP ${res.status}`;
+            }
         }
 
         function saveStateToStorage() {
@@ -617,78 +662,354 @@
             }
         }
 
-        function getRetakeRequests() {
+        function normalizeCandidateKey(name) {
+            return String(name || '').trim().toLowerCase();
+        }
+
+        function deduplicateRetakeRequests(items) {
+            const bySubmission = new Map();
+            const byName = new Map();
+
+            (Array.isArray(items) ? items : []).forEach(raw => {
+                const item = normalizeRetakeRow(raw);
+                if (!item.submissionId) return;
+
+                const prevBySub = bySubmission.get(item.submissionId);
+                if (!prevBySub) {
+                    bySubmission.set(item.submissionId, item);
+                } else {
+                    const statusRank = (s) => (s === 'authorized' ? 2 : 1);
+                    const chosenStatus = statusRank(item.status) >= statusRank(prevBySub.status) ? item.status : prevBySub.status;
+                    bySubmission.set(item.submissionId, {
+                        ...prevBySub,
+                        ...item,
+                        status: chosenStatus,
+                        elapsedSeconds: Math.max(prevBySub.elapsedSeconds || 0, item.elapsedSeconds || 0)
+                    });
+                }
+            });
+
+            // Evita múltiplas entradas duplicadas para o mesmo candidato na fila
+            const uniqueList = Array.from(bySubmission.values());
+            uniqueList.forEach(item => {
+                const nameKey = normalizeCandidateKey(item.candidateName);
+                if (!nameKey) return;
+                const existing = byName.get(nameKey);
+                if (!existing) {
+                    byName.set(nameKey, item);
+                } else {
+                    const statusRank = (s) => (s === 'authorized' ? 2 : 1);
+                    const useNew =
+                        statusRank(item.status) > statusRank(existing.status) ||
+                        (statusRank(item.status) === statusRank(existing.status) &&
+                            new Date(item.requestedAt || 0) >= new Date(existing.requestedAt || 0));
+                    if (useNew) {
+                        byName.set(nameKey, item);
+                    }
+                }
+            });
+
+            const keptIds = new Set(Array.from(byName.values()).map(i => i.submissionId));
+            return uniqueList.filter(i => !normalizeCandidateKey(i.candidateName) || keptIds.has(i.submissionId));
+        }
+
+        function getLocalRetakeRequests() {
             try {
                 const raw = localStorage.getItem(RETAKE_REQUESTS_KEY);
                 const list = raw ? JSON.parse(raw) : [];
-                return Array.isArray(list) ? list : [];
+                return deduplicateRetakeRequests(Array.isArray(list) ? list : []);
             } catch (err) {
                 return [];
             }
         }
 
-        function saveRetakeRequests(list) {
+        function saveLocalRetakeRequests(list) {
             try {
-                localStorage.setItem(RETAKE_REQUESTS_KEY, JSON.stringify(list));
+                localStorage.setItem(RETAKE_REQUESTS_KEY, JSON.stringify(deduplicateRetakeRequests(list)));
             } catch (err) {
-                console.warn('Falha ao salvar pedidos de refazer prova:', err);
+                console.warn('Falha ao salvar pedidos de refazer prova no localStorage:', err);
             }
         }
 
-        function registerCandidateRetakeRequest() {
-            const list = getRetakeRequests();
-            const existingIdx = list.findIndex(item => item.submissionId === state.submissionId);
+        function upsertLocalRetakeRequest(entry) {
+            const list = getLocalRetakeRequests();
+            const normEntry = normalizeRetakeRow(entry);
+            const nameKey = normalizeCandidateKey(normEntry.candidateName);
+
+            const filtered = list.filter(item => {
+                const sameSub = item.submissionId === normEntry.submissionId;
+                const sameName = nameKey && normalizeCandidateKey(item.candidateName) === nameKey;
+                return !sameSub && !sameName;
+            });
+
+            filtered.unshift(normEntry);
+            saveLocalRetakeRequests(filtered);
+        }
+
+        function removeLocalRetakeRequestBySubmissionId(submissionId) {
+            const nameKey = normalizeCandidateKey(state.candidateName);
+            const filtered = getLocalRetakeRequests().filter(item => {
+                const sameSub = item.submissionId === submissionId;
+                const sameName = submissionId === state.submissionId && nameKey && normalizeCandidateKey(item.candidateName) === nameKey;
+                return !sameSub && !sameName;
+            });
+            saveLocalRetakeRequests(filtered);
+        }
+
+        function normalizeRetakeRow(row) {
+            return {
+                id: row?.id ?? null,
+                submissionId: row?.submission_id || row?.submissionId || '',
+                candidateName: row?.nome_rp || row?.candidateName || 'Candidato',
+                elapsedSeconds: Number(row?.tempo_segundos ?? row?.elapsedSeconds ?? 0) || 0,
+                status: row?.status === 'authorized' ? 'authorized' : 'pending',
+                requestedAt: row?.criado_em || row?.requestedAt || new Date().toISOString()
+            };
+        }
+
+        async function fetchRemoteRetakeRequests() {
+            if (!isSupabaseConfigured() || !SUPABASE_CONFIG.retakeTableName) {
+                return { ok: false, list: [], info: 'Tabela de solicitações não configurada.' };
+            }
+
+            try {
+                const endpoint = `${getSupabaseRestBase()}/${SUPABASE_CONFIG.retakeTableName}?select=*&order=criado_em.desc`;
+                const res = await fetch(endpoint, {
+                    method: 'GET',
+                    headers: getSupabaseHeaders()
+                });
+
+                if (!res.ok) {
+                    const errMsg = await parseSupabaseErrorMessage(res);
+                    return { ok: false, list: [], info: errMsg };
+                }
+
+                const rows = await res.json();
+                const list = deduplicateRetakeRequests((Array.isArray(rows) ? rows : []).filter(r => r?.submission_id || r?.submissionId));
+                return { ok: true, list, info: `Sincronizado (${list.length} pedido(s) na nuvem).` };
+            } catch (err) {
+                return {
+                    ok: false,
+                    list: [],
+                    info: `Erro de rede: ${err?.message || 'falha ao buscar pedidos'}`
+                };
+            }
+        }
+
+        async function refreshRetakeQueueForCommand() {
+            const remote = await fetchRemoteRetakeRequests();
+            const local = getLocalRetakeRequests();
+
+            if (remote.ok) {
+                const merged = deduplicateRetakeRequests([...remote.list, ...local]);
+                retakeRequestsCache = merged;
+                retakeSyncMessage = remote.info;
+            } else {
+                retakeRequestsCache = deduplicateRetakeRequests(local);
+                retakeSyncMessage = `Falha na nuvem (${remote.info}) — exibindo pedidos locais.`;
+            }
+
+            renderRetakeRequestsInCommand();
+            syncCompletionButtons();
+        }
+
+        async function registerCandidateRetakeRequest() {
+            const nameKey = normalizeCandidateKey(state.candidateName);
+            const existingBySub = getLocalRetakeRequests().find(item => item.submissionId === state.submissionId);
+            const existingByName = nameKey
+                ? getLocalRetakeRequests().find(item => normalizeCandidateKey(item.candidateName) === nameKey)
+                : null;
+            const existingLocal = existingBySub || existingByName;
+
+            if (existingLocal && existingLocal.submissionId && existingLocal.submissionId !== state.submissionId) {
+                state.submissionId = existingLocal.submissionId;
+            } else if (!state.submissionId) {
+                state.submissionId = generateSubmissionId();
+            }
+
             const entry = {
                 submissionId: state.submissionId,
                 candidateName: state.candidateName || 'Candidato',
-                elapsedSeconds: state.elapsedSeconds,
-                status: existingIdx >= 0 && list[existingIdx].status === 'authorized' ? 'authorized' : 'pending',
-                requestedAt: existingIdx >= 0 ? list[existingIdx].requestedAt : new Date().toISOString()
+                elapsedSeconds: Math.max(state.elapsedSeconds || 0, existingLocal?.elapsedSeconds || 0),
+                status: existingLocal?.status === 'authorized' ? 'authorized' : 'pending',
+                requestedAt: existingLocal?.requestedAt || new Date().toISOString()
             };
 
-            if (existingIdx >= 0) {
-                list[existingIdx] = entry;
-            } else {
-                list.unshift(entry);
-            }
-
-            saveRetakeRequests(list);
+            upsertLocalRetakeRequest(entry);
             state.retakeRequested = true;
             saveStateToStorage();
+
+            const statusNoteEl = document.getElementById('submission-status-note');
+
+            if (isSupabaseConfigured() && SUPABASE_CONFIG.retakeTableName) {
+                try {
+                    const endpoint = `${getSupabaseRestBase()}/${SUPABASE_CONFIG.retakeTableName}?on_conflict=submission_id`;
+                    const res = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: getSupabaseHeaders({
+                            'Prefer': 'resolution=merge-duplicates,return=minimal'
+                        }),
+                        body: JSON.stringify([{
+                            submission_id: entry.submissionId,
+                            nome_rp: entry.candidateName,
+                            tempo_segundos: entry.elapsedSeconds,
+                            status: entry.status,
+                            criado_em: entry.requestedAt
+                        }])
+                    });
+
+                    if (!res.ok) {
+                        const errMsg = await parseSupabaseErrorMessage(res);
+                        if (statusNoteEl) {
+                            statusNoteEl.textContent = `Pedido salvo localmente. Retorno do Supabase: ${errMsg}`;
+                        }
+                        return;
+                    }
+                } catch (err) {
+                    if (statusNoteEl) {
+                        statusNoteEl.textContent = `Pedido salvo localmente. Erro de rede: ${err?.message || 'falha ao enviar pedido'}`;
+                    }
+                    return;
+                }
+            }
+
+            syncCompletionButtons();
+        }
+
+        async function checkCurrentCandidateRetakeStatusRemote() {
+            const nameKey = normalizeCandidateKey(state.candidateName);
+            const localMatch = getLocalRetakeRequests().find(
+                item => item.submissionId === state.submissionId || (nameKey && normalizeCandidateKey(item.candidateName) === nameKey)
+            );
+            let status = localMatch ? localMatch.status : (state.retakeRequested ? 'pending' : 'none');
+
+            if (isSupabaseConfigured() && SUPABASE_CONFIG.retakeTableName) {
+                try {
+                    let filterQuery = '';
+                    if (state.submissionId) {
+                        filterQuery = `submission_id=eq.${encodeURIComponent(state.submissionId)}`;
+                    } else if (state.candidateName) {
+                        filterQuery = `nome_rp=eq.${encodeURIComponent(state.candidateName)}`;
+                    }
+
+                    if (filterQuery) {
+                        const endpoint = `${getSupabaseRestBase()}/${SUPABASE_CONFIG.retakeTableName}?${filterQuery}&select=submission_id,nome_rp,tempo_segundos,status,criado_em&order=criado_em.desc&limit=1`;
+                        const res = await fetch(endpoint, {
+                            method: 'GET',
+                            headers: getSupabaseHeaders()
+                        });
+
+                        if (res.ok) {
+                            const rows = await res.json();
+                            if (Array.isArray(rows) && rows.length > 0) {
+                                const normalized = normalizeRetakeRow(rows[0]);
+                                status = normalized.status;
+                                if (normalized.submissionId) {
+                                    state.submissionId = normalized.submissionId;
+                                }
+                                upsertLocalRetakeRequest(normalized);
+                                state.retakeRequested = true;
+                                saveStateToStorage();
+                            }
+                        }
+                    }
+                } catch (_) {
+                    // Mantém status local se falhar rede
+                }
+            }
+
+            return status;
         }
 
         function getCurrentCandidateRetakeStatus() {
-            const list = getRetakeRequests();
-            const match = list.find(item => item.submissionId === state.submissionId);
-            if (!match) return state.retakeRequested ? 'pending' : 'none';
-            return match.status;
-        }
-
-        function setRetakeRequestStatusBySubmissionId(submissionId, newStatus) {
-            const list = getRetakeRequests();
-            const updated = list.map(item =>
-                item.submissionId === submissionId ? { ...item, status: newStatus } : item
+            const nameKey = normalizeCandidateKey(state.candidateName);
+            const cached = retakeRequestsCache.find(
+                item => item.submissionId === state.submissionId || (nameKey && normalizeCandidateKey(item.candidateName) === nameKey)
             );
-            saveRetakeRequests(updated);
-            renderRetakeRequestsInCommand();
-            syncCompletionButtons();
+            if (cached) return cached.status;
+
+            const localMatch = getLocalRetakeRequests().find(
+                item => item.submissionId === state.submissionId || (nameKey && normalizeCandidateKey(item.candidateName) === nameKey)
+            );
+            if (localMatch) return localMatch.status;
+
+            return state.retakeRequested ? 'pending' : 'none';
         }
 
-        function removeRetakeRequestBySubmissionId(submissionId) {
-            const list = getRetakeRequests().filter(item => item.submissionId !== submissionId);
-            saveRetakeRequests(list);
-            renderRetakeRequestsInCommand();
-            syncCompletionButtons();
+        async function setRetakeRequestStatusBySubmissionId(submissionId, newStatus) {
+            if (!submissionId) return;
+
+            const localMatch = getLocalRetakeRequests().find(item => item.submissionId === submissionId);
+            const cacheMatch = retakeRequestsCache.find(item => item.submissionId === submissionId);
+            const baseItem = cacheMatch || localMatch;
+
+            upsertLocalRetakeRequest({
+                submissionId,
+                candidateName: baseItem?.candidateName || 'Candidato',
+                elapsedSeconds: baseItem?.elapsedSeconds || 0,
+                status: newStatus,
+                requestedAt: baseItem?.requestedAt || new Date().toISOString()
+            });
+
+            if (isSupabaseConfigured() && SUPABASE_CONFIG.retakeTableName) {
+                try {
+                    const endpoint = `${getSupabaseRestBase()}/${SUPABASE_CONFIG.retakeTableName}?submission_id=eq.${encodeURIComponent(submissionId)}`;
+                    const res = await fetch(endpoint, {
+                        method: 'PATCH',
+                        headers: getSupabaseHeaders({
+                            'Prefer': 'return=minimal'
+                        }),
+                        body: JSON.stringify({ status: newStatus })
+                    });
+
+                    if (!res.ok) {
+                        const errMsg = await parseSupabaseErrorMessage(res);
+                        retakeSyncMessage = `Erro ao autorizar no Supabase: ${errMsg}`;
+                    }
+                } catch (err) {
+                    retakeSyncMessage = `Erro de rede ao autorizar: ${err?.message || 'falha'}`;
+                }
+            }
+
+            await refreshRetakeQueueForCommand();
+        }
+
+        async function removeRetakeRequestBySubmissionId(submissionId) {
+            if (!submissionId) return;
+
+            removeLocalRetakeRequestBySubmissionId(submissionId);
+
+            if (isSupabaseConfigured() && SUPABASE_CONFIG.retakeTableName) {
+                try {
+                    const endpoint = `${getSupabaseRestBase()}/${SUPABASE_CONFIG.retakeTableName}?submission_id=eq.${encodeURIComponent(submissionId)}`;
+                    await fetch(endpoint, {
+                        method: 'DELETE',
+                        headers: getSupabaseHeaders({
+                            'Prefer': 'return=minimal'
+                        })
+                    });
+                } catch (err) {
+                    console.warn('Falha ao apagar pedido no Supabase:', err);
+                }
+            }
+
+            await refreshRetakeQueueForCommand();
         }
 
         function renderRetakeRequestsInCommand() {
             const listEl = document.getElementById('cmd-retake-requests-list');
             const badgeEl = document.getElementById('cmd-retake-count-badge');
+            const syncEl = document.getElementById('cmd-retake-sync-status');
             if (!listEl || !badgeEl) return;
 
-            const requests = getRetakeRequests();
+            const source = retakeRequestsCache.length > 0 ? retakeRequestsCache : getLocalRetakeRequests();
+            const requests = deduplicateRetakeRequests(source);
             const pendingCount = requests.filter(r => r.status === 'pending').length;
             badgeEl.textContent = `${pendingCount} pendente(s)`;
+
+            if (syncEl) {
+                syncEl.textContent = retakeSyncMessage || '';
+            }
 
             if (requests.length === 0) {
                 listEl.innerHTML = `
@@ -991,36 +1312,6 @@
             };
         }
 
-        function getSupabaseRestBase() {
-            let cleaned = (SUPABASE_CONFIG.url || '').trim().replace(/\/+$/, '');
-            if (!cleaned) return '';
-            if (!/^https?:\/\//i.test(cleaned)) {
-                cleaned = `https://${cleaned}`;
-            }
-            if (cleaned.endsWith('/rest/v1')) return cleaned;
-            return `${cleaned}/rest/v1`;
-        }
-
-        function isSupabaseConfigured() {
-            return Boolean(getSupabaseRestBase() && (SUPABASE_CONFIG.anonKey || '').trim() && SUPABASE_CONFIG.tableName);
-        }
-
-        async function parseSupabaseErrorMessage(res) {
-            try {
-                const text = await res.text();
-                if (!text) return `HTTP ${res.status}`;
-                try {
-                    const data = JSON.parse(text);
-                    const detail = data?.message || data?.error || data?.hint || text;
-                    return `HTTP ${res.status}: ${detail}`;
-                } catch (_) {
-                    return `HTTP ${res.status}: ${text.slice(0, 180)}`;
-                }
-            } catch (_) {
-                return `HTTP ${res.status}`;
-            }
-        }
-
         async function sendResultToSupabaseOnce(results) {
             const payload = {
                 nome_rp: state.candidateName,
@@ -1044,12 +1335,9 @@
                 const endpoint = `${getSupabaseRestBase()}/${SUPABASE_CONFIG.tableName}`;
                 const res = await fetch(endpoint, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'apikey': SUPABASE_CONFIG.anonKey.trim(),
-                        'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey.trim()}`,
+                    headers: getSupabaseHeaders({
                         'Prefer': 'return=minimal'
-                    },
+                    }),
                     body: JSON.stringify(payload)
                 });
 
@@ -1071,18 +1359,25 @@
         function syncCompletionButtons() {
             const sendBtn = document.getElementById('send-exam-btn');
             const sendLabel = document.getElementById('send-exam-label');
+            const retakeBtn = document.getElementById('retake-exam-btn');
             const retakeLabel = document.getElementById('retake-exam-label');
             const statusNoteEl = document.getElementById('submission-status-note');
 
-            if (!sendBtn || !sendLabel || !retakeLabel || !statusNoteEl) return;
+            if (!sendBtn || !sendLabel || !retakeBtn || !retakeLabel || !statusNoteEl) return;
 
             const retakeStatus = getCurrentCandidateRetakeStatus();
 
-            if (retakeStatus === 'authorized') {
+            if (isRequestingRetake) {
+                retakeBtn.disabled = true;
+                retakeLabel.textContent = 'SOLICITANDO...';
+            } else if (retakeStatus === 'authorized') {
+                retakeBtn.disabled = false;
                 retakeLabel.textContent = 'INICIAR NOVA PROVA';
             } else if (retakeStatus === 'pending') {
+                retakeBtn.disabled = false;
                 retakeLabel.textContent = 'PEDIDO ENVIADO';
             } else {
+                retakeBtn.disabled = false;
                 retakeLabel.textContent = 'REFAZER PROVA';
             }
 
@@ -1097,9 +1392,9 @@
                 sendBtn.disabled = true;
                 sendLabel.textContent = 'ENVIADO';
                 if (retakeStatus === 'authorized') {
-                    statusNoteEl.textContent = 'Enviado. Refazer prova autorizado pelo comando — clique em INICIAR NOVA PROVA.';
+                    statusNoteEl.textContent = 'Enviado. Refazer prova autorizado pelo comando — toque em INICIAR NOVA PROVA.';
                 } else if (retakeStatus === 'pending') {
-                    statusNoteEl.textContent = 'Enviado. Pedido de refazer prova aguardando autorização do comando.';
+                    statusNoteEl.textContent = 'Enviado. Pedido de refazer prova enviado ao comando (toque no botão para checar autorização).';
                 } else {
                     statusNoteEl.textContent = 'Enviado para a análise de comandos.';
                 }
@@ -1110,9 +1405,9 @@
             sendLabel.textContent = 'ENVIAR';
 
             if (retakeStatus === 'authorized') {
-                statusNoteEl.textContent = 'Refazer prova autorizado pelo comando — clique em INICIAR NOVA PROVA.';
+                statusNoteEl.textContent = 'Refazer prova autorizado pelo comando — toque em INICIAR NOVA PROVA.';
             } else if (retakeStatus === 'pending') {
-                statusNoteEl.textContent = 'Pedido de refazer prova enviado para o comando. Aguarde a autorização.';
+                statusNoteEl.textContent = 'Pedido de refazer prova enviado ao comando. Toque no botão para verificar se já foi autorizado.';
             } else {
                 statusNoteEl.textContent = 'Clique em ENVIAR para salvar na análise de comandos ou peça para refazer a prova.';
             }
@@ -1145,8 +1440,8 @@
             }
         }
 
-        function performRetakeReset() {
-            removeRetakeRequestBySubmissionId(state.submissionId);
+        async function performRetakeReset() {
+            await removeRetakeRequestBySubmissionId(state.submissionId);
 
             state = {
                 welcomeSeen: false,
@@ -1161,6 +1456,7 @@
                 retakeRequested: false
             };
             isSendingExam = false;
+            isRequestingRetake = false;
             saveStateToStorage();
 
             const nameInput = document.getElementById('candidate-name-input');
@@ -1171,18 +1467,38 @@
             showSection('welcome-card');
         }
 
-        function handleRetakeButtonClick() {
-            const retakeStatus = getCurrentCandidateRetakeStatus();
-            if (retakeStatus === 'authorized') {
-                performRetakeReset();
+        async function handleRetakeButtonClick() {
+            if (isRequestingRetake) return;
+
+            const currentStatus = getCurrentCandidateRetakeStatus();
+            if (currentStatus === 'authorized') {
+                await performRetakeReset();
                 return;
             }
 
-            registerCandidateRetakeRequest();
+            if (currentStatus === 'pending' || state.retakeRequested) {
+                isRequestingRetake = true;
+                syncCompletionButtons();
+                const latestStatus = await checkCurrentCandidateRetakeStatusRemote();
+                isRequestingRetake = false;
+                syncCompletionButtons();
+
+                if (latestStatus === 'authorized') {
+                    await performRetakeReset();
+                }
+                return;
+            }
+
+            isRequestingRetake = true;
+            syncCompletionButtons();
+            await registerCandidateRetakeRequest();
+            isRequestingRetake = false;
             syncCompletionButtons();
         }
 
         async function fetchCommandRecords() {
+            await refreshRetakeQueueForCommand();
+
             const localRecords = getLocalCommandHistory();
             const statusEl = document.getElementById('cmd-sync-status');
 
@@ -1199,10 +1515,7 @@
                 const endpoint = `${getSupabaseRestBase()}/${SUPABASE_CONFIG.tableName}?select=*&order=criado_em.desc`;
                 const res = await fetch(endpoint, {
                     method: 'GET',
-                    headers: {
-                        'apikey': SUPABASE_CONFIG.anonKey.trim(),
-                        'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey.trim()}`
-                    }
+                    headers: getSupabaseHeaders()
                 });
 
                 if (!res.ok) {
@@ -1258,11 +1571,9 @@
                     if (deleteUrl) {
                         await fetch(deleteUrl, {
                             method: 'DELETE',
-                            headers: {
-                                'apikey': SUPABASE_CONFIG.anonKey.trim(),
-                                'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey.trim()}`,
+                            headers: getSupabaseHeaders({
                                 'Prefer': 'return=minimal'
-                            }
+                            })
                         });
                     }
                 } catch (err) {
@@ -1439,13 +1750,16 @@
             await fetchCommandRecords();
         }
 
-        function closeCommandPanel() {
+        async function closeCommandPanel() {
             showSection(previousViewBeforeCommands || getActiveCandidateSectionId());
+            if (state.completed && state.retakeRequested) {
+                await checkCurrentCandidateRetakeStatusRemote();
+            }
             syncCompletionButtons();
             updateProgressHeader();
         }
 
-        function finalizeExam() {
+        async function finalizeExam() {
             if (timerInterval) {
                 clearInterval(timerInterval);
                 timerInterval = null;
@@ -1462,6 +1776,11 @@
             document.getElementById('summary-time').textContent = formatElapsedTime(state.elapsedSeconds);
             syncCompletionButtons();
             updateProgressHeader();
+
+            if (state.retakeRequested) {
+                await checkCurrentCandidateRetakeStatusRemote();
+                syncCompletionButtons();
+            }
         }
 
         function initApp() {
