@@ -108,7 +108,7 @@
                         Identificação do Candidato
                     </h2>
                     <p class="mt-2 text-sm text-slate-600 leading-relaxed">
-                        Avaliação da <strong>Aliança Médica de Mesa</strong> elaborada por <strong>Dr. Vinicius Caelen</strong>.
+                        Avaliação da <strong>Aliança Médica de Mesa</strong> elaborada por <strong>Equipe Diretiva</strong>.
                         O exame possui 13 questões técnicas exibidas uma por vez em ordem aleatória sem repetição, sem retorno e sem reinício após a conclusão.
                     </p>
                 </div>
@@ -174,7 +174,7 @@
                 </div>
             </section>
 
-            <!-- Completion Card (Without Candidate Score/Performance or PDF Download) -->
+            <!-- Completion Card (Candidate only requests retake; Command authorizes) -->
             <section id="completion-card" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
                 <div class="text-center max-w-lg mx-auto">
                     <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-4">
@@ -186,7 +186,7 @@
                         Avaliação Finalizada
                     </h2>
                     <p class="mt-2 text-sm text-slate-600">
-                        Suas respostas foram registradas e enviadas para análise da área de comandos.
+                        Você pode pedir para refazer a prova (sujeito à autorização do comando) ou enviar para análise.
                     </p>
                 </div>
 
@@ -202,8 +202,26 @@
                 </div>
 
                 <p id="submission-status-note" class="mt-4 text-xs text-slate-500 text-center">
-                    Registro enviado para análise de comandos.
+                    Aguardando envio para a análise de comandos.
                 </p>
+
+                <div class="mt-6 pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <button
+                        type="button"
+                        id="retake-exam-btn"
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold px-6 py-3 text-sm transition cursor-pointer"
+                    >
+                        <span id="retake-exam-label">REFAZER PROVA</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        id="send-exam-btn"
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed text-white font-semibold px-6 py-3 text-sm shadow-sm transition cursor-pointer"
+                    >
+                        <span id="send-exam-label">ENVIAR</span>
+                    </button>
+                </div>
             </section>
 
             <!-- Restricted Command Area (Unlocked via Footer Gear + Password) -->
@@ -233,6 +251,19 @@
                             Fechar
                         </button>
                     </div>
+                </div>
+
+                <!-- Retake Requests & Authorization Queue inside Command Area -->
+                <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <p class="text-xs font-bold uppercase tracking-wider text-amber-900">
+                            Pedidos de Refazer Prova
+                        </p>
+                        <span id="cmd-retake-count-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900">
+                            0 pedido(s)
+                        </span>
+                    </div>
+                    <div id="cmd-retake-requests-list" class="space-y-2"></div>
                 </div>
 
                 <!-- Summary Stats -->
@@ -280,7 +311,7 @@
             </section>
         </main>
 
-        <!-- Password Modal for Command Gear -->
+        <!-- Password Modal for Command Gear Only -->
         <div id="command-auth-modal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-4">
             <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6">
                 <h3 class="text-base font-bold text-slate-900">Acesso Restrito de Comandos</h3>
@@ -346,6 +377,7 @@
         const COMMAND_ACCESS_PASSWORD = 'PROVAHP01';
         const STORAGE_KEY = 'alianca_medica_mesa_exam_state_v1';
         const COMMAND_HISTORY_KEY = 'alianca_medica_mesa_command_records_v1';
+        const RETAKE_REQUESTS_KEY = 'alianca_medica_mesa_retake_requests_v1';
 
         const QUESTIONS_BANK = [
             {
@@ -502,13 +534,15 @@
             elapsedSeconds: 0,
             submissionId: '',
             completed: false,
-            submittedRemote: false
+            submittedRemote: false,
+            retakeRequested: false
         };
 
         let timerInterval = null;
         let commandAuthenticated = false;
         let commandRecordsCache = [];
         let previousViewBeforeCommands = 'welcome-card';
+        let isSendingExam = false;
 
         function escapeHtml(value) {
             return String(value ?? '')
@@ -573,7 +607,8 @@
                         ? parsed.submissionId
                         : generateSubmissionId(),
                     completed: Boolean(parsed.completed),
-                    submittedRemote: Boolean(parsed.submittedRemote)
+                    submittedRemote: Boolean(parsed.submittedRemote),
+                    retakeRequested: Boolean(parsed.retakeRequested)
                 };
                 return true;
             } catch (err) {
@@ -582,12 +617,148 @@
             }
         }
 
+        function getRetakeRequests() {
+            try {
+                const raw = localStorage.getItem(RETAKE_REQUESTS_KEY);
+                const list = raw ? JSON.parse(raw) : [];
+                return Array.isArray(list) ? list : [];
+            } catch (err) {
+                return [];
+            }
+        }
+
+        function saveRetakeRequests(list) {
+            try {
+                localStorage.setItem(RETAKE_REQUESTS_KEY, JSON.stringify(list));
+            } catch (err) {
+                console.warn('Falha ao salvar pedidos de refazer prova:', err);
+            }
+        }
+
+        function registerCandidateRetakeRequest() {
+            const list = getRetakeRequests();
+            const existingIdx = list.findIndex(item => item.submissionId === state.submissionId);
+            const entry = {
+                submissionId: state.submissionId,
+                candidateName: state.candidateName || 'Candidato',
+                elapsedSeconds: state.elapsedSeconds,
+                status: existingIdx >= 0 && list[existingIdx].status === 'authorized' ? 'authorized' : 'pending',
+                requestedAt: existingIdx >= 0 ? list[existingIdx].requestedAt : new Date().toISOString()
+            };
+
+            if (existingIdx >= 0) {
+                list[existingIdx] = entry;
+            } else {
+                list.unshift(entry);
+            }
+
+            saveRetakeRequests(list);
+            state.retakeRequested = true;
+            saveStateToStorage();
+        }
+
+        function getCurrentCandidateRetakeStatus() {
+            const list = getRetakeRequests();
+            const match = list.find(item => item.submissionId === state.submissionId);
+            if (!match) return state.retakeRequested ? 'pending' : 'none';
+            return match.status;
+        }
+
+        function setRetakeRequestStatusBySubmissionId(submissionId, newStatus) {
+            const list = getRetakeRequests();
+            const updated = list.map(item =>
+                item.submissionId === submissionId ? { ...item, status: newStatus } : item
+            );
+            saveRetakeRequests(updated);
+            renderRetakeRequestsInCommand();
+            syncCompletionButtons();
+        }
+
+        function removeRetakeRequestBySubmissionId(submissionId) {
+            const list = getRetakeRequests().filter(item => item.submissionId !== submissionId);
+            saveRetakeRequests(list);
+            renderRetakeRequestsInCommand();
+            syncCompletionButtons();
+        }
+
+        function renderRetakeRequestsInCommand() {
+            const listEl = document.getElementById('cmd-retake-requests-list');
+            const badgeEl = document.getElementById('cmd-retake-count-badge');
+            if (!listEl || !badgeEl) return;
+
+            const requests = getRetakeRequests();
+            const pendingCount = requests.filter(r => r.status === 'pending').length;
+            badgeEl.textContent = `${pendingCount} pendente(s)`;
+
+            if (requests.length === 0) {
+                listEl.innerHTML = `
+                    <p class="text-xs text-amber-900/80">
+                        Nenhum pedido de refazer prova registrado no momento.
+                    </p>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = '';
+            requests.forEach(req => {
+                const isAuthorized = req.status === 'authorized';
+                const row = document.createElement('div');
+                row.className = 'flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white px-3.5 py-2.5 text-xs';
+
+                const statusLabel = isAuthorized
+                    ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">AUTORIZADO</span>'
+                    : '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">SOLICITADO</span>';
+
+                row.innerHTML = `
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-slate-900">${escapeHtml(req.candidateName)}</span>
+                            ${statusLabel}
+                        </div>
+                        <p class="text-[11px] text-slate-500 font-mono mt-0.5">
+                            Tempo da tentativa: ${escapeHtml(formatElapsedTime(req.elapsedSeconds))}
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button
+                            type="button"
+                            data-authorize-retake
+                            class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-1.5 transition cursor-pointer"
+                        >
+                            Autorizar Refazer Prova
+                        </button>
+                        <button
+                            type="button"
+                            data-remove-retake
+                            class="rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold px-2.5 py-1.5 transition cursor-pointer"
+                        >
+                            Remover
+                        </button>
+                    </div>
+                `;
+
+                row.querySelector('[data-authorize-retake]')?.addEventListener('click', () => {
+                    setRetakeRequestStatusBySubmissionId(req.submissionId, 'authorized');
+                });
+
+                row.querySelector('[data-remove-retake]')?.addEventListener('click', () => {
+                    if (state.submissionId === req.submissionId) {
+                        state.retakeRequested = false;
+                        saveStateToStorage();
+                    }
+                    removeRetakeRequestBySubmissionId(req.submissionId);
+                });
+
+                listEl.appendChild(row);
+            });
+        }
+
         function getRecordKey(rec) {
             if (rec && rec.id !== undefined && rec.id !== null && String(rec.id).trim() !== '') {
                 return `id:${rec.id}`;
             }
-            if (rec && rec.submission_ref) {
-                return `ref:${rec.submission_ref}`;
+            if (rec && rec.arquivo_pdf) {
+                return `ref:${rec.arquivo_pdf}`;
             }
             return `name:${rec?.nome_rp || ''}:${rec?.criado_em || ''}`;
         }
@@ -762,6 +933,7 @@
             state.submissionId = generateSubmissionId();
             state.completed = false;
             state.submittedRemote = false;
+            state.retakeRequested = false;
 
             saveStateToStorage();
             startGrowingTimer();
@@ -830,7 +1002,7 @@
             return Boolean(getSupabaseRestBase() && (SUPABASE_CONFIG.anonKey || '').trim() && SUPABASE_CONFIG.tableName);
         }
 
-        async function sendResultToSupabaseIfConfigured(results) {
+        async function sendResultToSupabaseOnce(results) {
             const payload = {
                 nome_rp: state.candidateName,
                 nota: results.correctCount,
@@ -838,7 +1010,7 @@
                 percentual: results.percentage,
                 aprovado: results.passed,
                 tempo_segundos: state.elapsedSeconds,
-                arquivo_pdf: state.submissionId || 'registro-comando',
+                arquivo_pdf: state.submissionId || generateSubmissionId(),
                 criado_em: new Date().toISOString(),
                 respostas_json: results.details
             };
@@ -846,7 +1018,7 @@
             appendLocalCommandRecord(payload);
 
             if (!isSupabaseConfigured()) {
-                return false;
+                return { ok: true, remote: false };
             }
 
             try {
@@ -861,11 +1033,119 @@
                     },
                     body: JSON.stringify(payload)
                 });
-                return res.ok;
+                return { ok: res.ok, remote: res.ok };
             } catch (err) {
                 console.warn('Falha ao enviar registro ao Supabase:', err);
-                return false;
+                return { ok: true, remote: false };
             }
+        }
+
+        function syncCompletionButtons() {
+            const sendBtn = document.getElementById('send-exam-btn');
+            const sendLabel = document.getElementById('send-exam-label');
+            const retakeLabel = document.getElementById('retake-exam-label');
+            const statusNoteEl = document.getElementById('submission-status-note');
+
+            if (!sendBtn || !sendLabel || !retakeLabel || !statusNoteEl) return;
+
+            const retakeStatus = getCurrentCandidateRetakeStatus();
+
+            if (retakeStatus === 'authorized') {
+                retakeLabel.textContent = 'INICIAR NOVA PROVA';
+            } else if (retakeStatus === 'pending') {
+                retakeLabel.textContent = 'PEDIDO ENVIADO';
+            } else {
+                retakeLabel.textContent = 'REFAZER PROVA';
+            }
+
+            if (isSendingExam) {
+                sendBtn.disabled = true;
+                sendLabel.textContent = 'ENVIANDO...';
+                statusNoteEl.textContent = 'Enviando registro para a análise de comandos...';
+                return;
+            }
+
+            if (state.submittedRemote) {
+                sendBtn.disabled = true;
+                sendLabel.textContent = 'ENVIADO';
+                if (retakeStatus === 'authorized') {
+                    statusNoteEl.textContent = 'Refazer prova autorizado pelo comando. Clique em INICIAR NOVA PROVA para recomeçar.';
+                } else if (retakeStatus === 'pending') {
+                    statusNoteEl.textContent = 'Enviado para análise. Pedido de refazer prova aguardando autorização do comando.';
+                } else {
+                    statusNoteEl.textContent = 'Enviado para a análise de comandos.';
+                }
+                return;
+            }
+
+            sendBtn.disabled = false;
+            sendLabel.textContent = 'ENVIAR';
+
+            if (retakeStatus === 'authorized') {
+                statusNoteEl.textContent = 'Refazer prova autorizado pelo comando. Clique em INICIAR NOVA PROVA para recomeçar.';
+            } else if (retakeStatus === 'pending') {
+                statusNoteEl.textContent = 'Pedido de refazer prova enviado para o comando. Aguarde a autorização.';
+            } else {
+                statusNoteEl.textContent = 'Clique em ENVIAR para salvar na análise de comandos ou peça para refazer a prova.';
+            }
+        }
+
+        async function handleSendExamClick() {
+            if (isSendingExam || state.submittedRemote) return;
+            isSendingExam = true;
+            syncCompletionButtons();
+
+            const results = calculateResults();
+            const outcome = await sendResultToSupabaseOnce(results);
+
+            state.submittedRemote = true;
+            saveStateToStorage();
+            isSendingExam = false;
+            syncCompletionButtons();
+
+            const statusNoteEl = document.getElementById('submission-status-note');
+            if (statusNoteEl && getCurrentCandidateRetakeStatus() === 'none') {
+                statusNoteEl.textContent = outcome.remote
+                    ? 'Enviado para a análise de comandos.'
+                    : 'Registro salvo para a análise de comandos.';
+            }
+        }
+
+        function performRetakeReset() {
+            removeRetakeRequestBySubmissionId(state.submissionId);
+
+            state = {
+                welcomeSeen: false,
+                candidateName: '',
+                questionOrder: [],
+                currentIndex: 0,
+                answers: {},
+                elapsedSeconds: 0,
+                submissionId: '',
+                completed: false,
+                submittedRemote: false,
+                retakeRequested: false
+            };
+            isSendingExam = false;
+            saveStateToStorage();
+
+            const nameInput = document.getElementById('candidate-name-input');
+            if (nameInput) nameInput.value = '';
+
+            updateTimerDisplay();
+            updateProgressHeader();
+            showSection('welcome-card');
+        }
+
+        function handleRetakeButtonClick() {
+            const retakeStatus = getCurrentCandidateRetakeStatus();
+            if (retakeStatus === 'authorized') {
+                performRetakeReset();
+                return;
+            }
+
+            registerCandidateRetakeRequest();
+            syncCompletionButtons();
         }
 
         async function fetchCommandRecords() {
@@ -960,6 +1240,8 @@
         }
 
         function renderCommandPanel() {
+            renderRetakeRequestsInCommand();
+
             const searchTerm = (document.getElementById('cmd-search-input')?.value || '').trim().toLowerCase();
             const statusFilter = document.getElementById('cmd-status-filter')?.value || 'all';
 
@@ -1125,10 +1407,11 @@
 
         function closeCommandPanel() {
             showSection(previousViewBeforeCommands || getActiveCandidateSectionId());
+            syncCompletionButtons();
             updateProgressHeader();
         }
 
-        async function finalizeExam(fromReload = false) {
+        function finalizeExam() {
             if (timerInterval) {
                 clearInterval(timerInterval);
                 timerInterval = null;
@@ -1140,35 +1423,20 @@
             }
             saveStateToStorage();
 
-            const results = calculateResults();
-
             showSection('completion-card');
-
             document.getElementById('summary-name').textContent = state.candidateName;
             document.getElementById('summary-time').textContent = formatElapsedTime(state.elapsedSeconds);
-            const statusNoteEl = document.getElementById('submission-status-note');
-
+            syncCompletionButtons();
             updateProgressHeader();
-
-            if (!fromReload || !state.submittedRemote) {
-                if (statusNoteEl) statusNoteEl.textContent = 'Enviando registro para análise de comandos...';
-                const sent = await sendResultToSupabaseIfConfigured(results);
-                state.submittedRemote = Boolean(sent);
-                saveStateToStorage();
-                if (statusNoteEl) {
-                    statusNoteEl.textContent = sent
-                        ? 'Registro enviado para a análise de comandos.'
-                        : 'AGUARDE SEU RESULTADO COM O RESPONSÁVEL DA AVALIAÇÃO.';
-                }
-            } else if (statusNoteEl) {
-                statusNoteEl.textContent = 'Registro enviado para a análise de comandos.';
-            }
         }
 
         function initApp() {
             document.getElementById('proceed-to-id-btn').addEventListener('click', handleProceedToIdentification);
             document.getElementById('start-exam-btn').addEventListener('click', handleStartExam);
             document.getElementById('next-question-btn').addEventListener('click', handleNextQuestion);
+
+            document.getElementById('retake-exam-btn').addEventListener('click', handleRetakeButtonClick);
+            document.getElementById('send-exam-btn').addEventListener('click', handleSendExamClick);
 
             document.getElementById('footer-gear-btn').addEventListener('click', openCommandModal);
             document.getElementById('cancel-command-auth-btn').addEventListener('click', closeCommandModal);
@@ -1203,7 +1471,7 @@
             const restored = loadStateFromStorage();
             if (restored && state.completed && state.candidateName) {
                 updateTimerDisplay();
-                finalizeExam(true);
+                finalizeExam();
                 return;
             }
 
