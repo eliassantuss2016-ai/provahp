@@ -5,8 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Questionário de Avaliação - Aliança Médica de Mesa</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -110,7 +108,7 @@
                         Identificação do Candidato
                     </h2>
                     <p class="mt-2 text-sm text-slate-600 leading-relaxed">
-                        Avaliação da <strong>Aliança Médica de Mesa</strong> elaborada por <strong>Equipe Diretiva</strong>.
+                        Avaliação da <strong>Aliança Médica de Mesa</strong> elaborada por <strong>Dr. Vinicius Caelen</strong>.
                         O exame possui 13 questões técnicas exibidas uma por vez em ordem aleatória sem repetição, sem retorno e sem reinício após a conclusão.
                     </p>
                 </div>
@@ -176,7 +174,7 @@
                 </div>
             </section>
 
-            <!-- Completion Card (Without Candidate Score/Performance) -->
+            <!-- Completion Card (Without Candidate Score/Performance or PDF Download) -->
             <section id="completion-card" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
                 <div class="text-center max-w-lg mx-auto">
                     <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-4">
@@ -188,7 +186,7 @@
                         Avaliação Finalizada
                     </h2>
                     <p class="mt-2 text-sm text-slate-600">
-                        O documento PDF do seu exame foi gerado com sucesso.
+                        Suas respostas foram registradas e enviadas para análise da área de comandos.
                     </p>
                 </div>
 
@@ -203,25 +201,9 @@
                     </div>
                 </div>
 
-                <div class="mt-5 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                    <span class="text-xs font-medium text-slate-500">Arquivo PDF gerado:</span>
-                    <span id="summary-filename" class="text-xs font-mono font-semibold text-slate-800 break-all"></span>
-                </div>
-
-                <p id="pdf-status-note" class="mt-3 text-xs text-slate-500 text-center"></p>
-
-                <div class="mt-6 flex justify-center">
-                    <button
-                        type="button"
-                        id="redownload-pdf-btn"
-                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold px-6 py-3 text-sm shadow-sm transition cursor-pointer"
-                    >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
-                        </svg>
-                        <span>Baixar PDF</span>
-                    </button>
-                </div>
+                <p id="submission-status-note" class="mt-4 text-xs text-slate-500 text-center">
+                    Registro enviado para análise de comandos.
+                </p>
             </section>
 
             <!-- Restricted Command Area (Unlocked via Footer Gear + Password) -->
@@ -278,7 +260,7 @@
                     <input
                         type="text"
                         id="cmd-search-input"
-                        placeholder="Buscar por nome no RP ou arquivo PDF..."
+                        placeholder="Buscar por nome no RP..."
                         class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                     >
                     <select
@@ -361,8 +343,6 @@
             tableName: 'avaliacoes_medicas'
         };
 
-        const INTERNAL_PDF_USER_PASSWORD = 'PROVAHP01';
-        const INTERNAL_PDF_OWNER_PASSWORD = 'PROVAHP01';
         const COMMAND_ACCESS_PASSWORD = 'PROVAHP01';
         const STORAGE_KEY = 'alianca_medica_mesa_exam_state_v1';
         const COMMAND_HISTORY_KEY = 'alianca_medica_mesa_command_records_v1';
@@ -520,13 +500,12 @@
             currentIndex: 0,
             answers: {},
             elapsedSeconds: 0,
-            uniqueSeq: '',
+            submissionId: '',
             completed: false,
-            generatedFilename: ''
+            submittedRemote: false
         };
 
         let timerInterval = null;
-        let cachedPdfBlob = null;
         let commandAuthenticated = false;
         let commandRecordsCache = [];
         let previousViewBeforeCommands = 'welcome-card';
@@ -549,7 +528,7 @@
             return arr;
         }
 
-        function generateUniqueFiveCharSeq() {
+        function generateSubmissionId() {
             const letters = 'abcdefghijklmnopqrstuvwxyz';
             const digits = '0123456789';
             const firstLetter = letters.charAt(Math.floor(Math.random() * letters.length));
@@ -557,29 +536,7 @@
             for (let i = 0; i < 4; i++) {
                 fourDigits += digits.charAt(Math.floor(Math.random() * digits.length));
             }
-            return firstLetter + fourDigits;
-        }
-
-        function sanitizeNameForFilename(rawName) {
-            const cleaned = (rawName || '')
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .toLowerCase()
-                .replace(/[^a-z0-9]/g, '');
-            return cleaned || 'candidato';
-        }
-
-        function getDDMMYYYY(dateObj = new Date()) {
-            const dd = String(dateObj.getDate()).padStart(2, '0');
-            const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
-            const yyyy = String(dateObj.getFullYear());
-            return `${dd}${mm}${yyyy}`;
-        }
-
-        function buildPdfFilename(candidateName, seq) {
-            const safeName = sanitizeNameForFilename(candidateName);
-            const dateStr = getDDMMYYYY(new Date());
-            return `${safeName}${dateStr}${seq}.pdf`;
+            return `${firstLetter}${fourDigits}-${Date.now().toString(36)}`;
         }
 
         function formatElapsedTime(totalSeconds) {
@@ -612,17 +569,27 @@
                     currentIndex: Number.isInteger(parsed.currentIndex) ? parsed.currentIndex : 0,
                     answers: parsed.answers && typeof parsed.answers === 'object' ? parsed.answers : {},
                     elapsedSeconds: Number.isFinite(parsed.elapsedSeconds) ? parsed.elapsedSeconds : 0,
-                    uniqueSeq: typeof parsed.uniqueSeq === 'string' && /^[a-z][0-9]{4}$/.test(parsed.uniqueSeq)
-                        ? parsed.uniqueSeq
-                        : generateUniqueFiveCharSeq(),
+                    submissionId: typeof parsed.submissionId === 'string' && parsed.submissionId
+                        ? parsed.submissionId
+                        : generateSubmissionId(),
                     completed: Boolean(parsed.completed),
-                    generatedFilename: typeof parsed.generatedFilename === 'string' ? parsed.generatedFilename : ''
+                    submittedRemote: Boolean(parsed.submittedRemote)
                 };
                 return true;
             } catch (err) {
                 console.warn('Falha ao ler estado do localStorage:', err);
                 return false;
             }
+        }
+
+        function getRecordKey(rec) {
+            if (rec && rec.id !== undefined && rec.id !== null && String(rec.id).trim() !== '') {
+                return `id:${rec.id}`;
+            }
+            if (rec && rec.submission_ref) {
+                return `ref:${rec.submission_ref}`;
+            }
+            return `name:${rec?.nome_rp || ''}:${rec?.criado_em || ''}`;
         }
 
         function getLocalCommandHistory() {
@@ -645,22 +612,16 @@
 
         function appendLocalCommandRecord(record) {
             const current = getLocalCommandHistory();
-            const filtered = current.filter(item => item.arquivo_pdf !== record.arquivo_pdf);
+            const targetKey = getRecordKey(record);
+            const filtered = current.filter(item => getRecordKey(item) !== targetKey);
             filtered.unshift(record);
             saveLocalCommandHistory(filtered);
         }
 
         function removeLocalCommandRecord(targetRecord) {
             const current = getLocalCommandHistory();
-            const remaining = current.filter(item => {
-                if (targetRecord.id && item.id) {
-                    return String(item.id) !== String(targetRecord.id);
-                }
-                if (targetRecord.arquivo_pdf && item.arquivo_pdf) {
-                    return item.arquivo_pdf !== targetRecord.arquivo_pdf;
-                }
-                return item !== targetRecord;
-            });
+            const targetKey = getRecordKey(targetRecord);
+            const remaining = current.filter(item => getRecordKey(item) !== targetKey);
             saveLocalCommandHistory(remaining);
         }
 
@@ -798,10 +759,9 @@
             state.currentIndex = 0;
             state.answers = {};
             state.elapsedSeconds = 0;
-            state.uniqueSeq = generateUniqueFiveCharSeq();
+            state.submissionId = generateSubmissionId();
             state.completed = false;
-            state.generatedFilename = '';
-            cachedPdfBlob = null;
+            state.submittedRemote = false;
 
             saveStateToStorage();
             startGrowingTimer();
@@ -859,148 +819,6 @@
             };
         }
 
-        async function buildProtectedPdfBlob(results) {
-            const { jsPDF } = window.jspdf || {};
-            if (!jsPDF) {
-                throw new Error('Biblioteca jsPDF não carregada.');
-            }
-
-            const doc = new jsPDF({
-                unit: 'mm',
-                format: 'a4',
-                encryption: {
-                    userPassword: INTERNAL_PDF_USER_PASSWORD,
-                    ownerPassword: INTERNAL_PDF_OWNER_PASSWORD,
-                    userPermissions: ['print']
-                }
-            });
-            const pageWidth = doc.internal.pageSize.getWidth();
-            const pageHeight = doc.internal.pageSize.getHeight();
-            const margin = 14;
-            const usableWidth = pageWidth - margin * 2;
-
-            doc.setFillColor(15, 23, 42);
-            doc.rect(0, 0, pageWidth, 34, 'F');
-
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(14);
-            doc.setTextColor(255, 255, 255);
-            doc.text('ALIANCA MEDICA DE MESA - GABARITO OFICIAL', margin, 14);
-
-            doc.setFont('helvetica', 'normal');
-            doc.setFontSize(9.5);
-            doc.setTextColor(203, 213, 225);
-            doc.text('Avaliacao: Enfermeiro Clinico -> Assistente Medico (Dr. Vinicius Caelen)', margin, 22);
-            doc.text(`Arquivo: ${state.generatedFilename}`, margin, 29);
-
-            let y = 44;
-
-            doc.setFillColor(248, 250, 252);
-            doc.setDrawColor(203, 213, 225);
-            doc.roundedRect(margin, y, usableWidth, 24, 2, 2, 'FD');
-
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(10);
-            doc.setTextColor(15, 23, 42);
-            doc.text(`Candidato (RP): ${state.candidateName}`, margin + 4, y + 8);
-            doc.text(`Tempo Decorrido: ${formatElapsedTime(state.elapsedSeconds)}`, margin + 4, y + 16);
-
-            const statusLabel = results.passed ? 'APROVADO' : 'REPROVADO';
-            doc.setTextColor(results.passed ? 5 : 185, results.passed ? 150 : 28, results.passed ? 105 : 28);
-            doc.text(
-                `Nota: ${results.correctCount}/${results.totalQuestions} (${results.percentage}%) - ${statusLabel}`,
-                pageWidth - margin - 4,
-                y + 8,
-                { align: 'right' }
-            );
-
-            const now = new Date();
-            const dateFormatted = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-            doc.setFont('helvetica', 'normal');
-            doc.setFontSize(9);
-            doc.setTextColor(71, 85, 105);
-            doc.text(`Data/Hora: ${dateFormatted}`, pageWidth - margin - 4, y + 16, { align: 'right' });
-
-            y += 33;
-
-            for (const item of results.details) {
-                const qLines = doc.splitTextToSize(`${item.orderNumber}. ${item.question}`, usableWidth - 6);
-                const userLines = doc.splitTextToSize(`Sua resposta: ${item.userAnswerText}`, usableWidth - 6);
-                const correctLines = doc.splitTextToSize(`Gabarito oficial: ${item.correctAnswerText}`, usableWidth - 6);
-
-                const blockHeight = 8 + (qLines.length + userLines.length + correctLines.length) * 4.5;
-
-                if (y + blockHeight > pageHeight - 14) {
-                    doc.addPage();
-                    y = 16;
-                }
-
-                doc.setFillColor(255, 255, 255);
-                doc.setDrawColor(226, 232, 240);
-                doc.roundedRect(margin, y, usableWidth, blockHeight, 2, 2, 'FD');
-
-                let lineY = y + 6;
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(9.5);
-                doc.setTextColor(15, 23, 42);
-                doc.text(qLines, margin + 3, lineY);
-                lineY += qLines.length * 4.5;
-
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(9);
-                doc.setTextColor(item.isCorrect ? 5 : 185, item.isCorrect ? 150 : 28, item.isCorrect ? 105 : 28);
-                doc.text(userLines, margin + 3, lineY);
-                lineY += userLines.length * 4.5;
-
-                doc.setFont('helvetica', 'bold');
-                doc.setTextColor(5, 150, 105);
-                doc.text(correctLines, margin + 3, lineY);
-
-                y += blockHeight + 4;
-            }
-
-            const pdfArrayBuffer = doc.output('arraybuffer');
-
-            if (window.PDFLib && typeof window.PDFLib.PDFDocument?.load === 'function') {
-                try {
-                    const pdfDoc = await window.PDFLib.PDFDocument.load(pdfArrayBuffer, { ignoreEncryption: true });
-                    if (typeof pdfDoc.encrypt === 'function') {
-                        pdfDoc.encrypt({
-                            userPassword: INTERNAL_PDF_USER_PASSWORD,
-                            ownerPassword: INTERNAL_PDF_OWNER_PASSWORD,
-                            permissions: {
-                                printing: 'lowResolution',
-                                modifying: false,
-                                copying: false,
-                                annotating: false,
-                                fillingForms: false,
-                                contentAccessibility: true,
-                                documentAssembly: false
-                            }
-                        });
-                    }
-                    const encryptedBytes = await pdfDoc.save();
-                    return new Blob([encryptedBytes], { type: 'application/pdf' });
-                } catch (encryptErr) {
-                    console.warn('Criptografia pdf-lib não aplicada neste build, mantendo PDF padrão:', encryptErr);
-                }
-            }
-
-            return new Blob([pdfArrayBuffer], { type: 'application/pdf' });
-        }
-
-        function triggerBlobDownload(blob, filename) {
-            if (!blob) return;
-            const url = URL.createObjectURL(blob);
-            const anchor = document.createElement('a');
-            anchor.href = url;
-            anchor.download = filename;
-            document.body.appendChild(anchor);
-            anchor.click();
-            document.body.removeChild(anchor);
-            setTimeout(() => URL.revokeObjectURL(url), 1500);
-        }
-
         function getSupabaseRestBase() {
             const cleaned = (SUPABASE_CONFIG.url || '').trim().replace(/\/+$/, '');
             if (!cleaned) return '';
@@ -1020,7 +838,7 @@
                 percentual: results.percentage,
                 aprovado: results.passed,
                 tempo_segundos: state.elapsedSeconds,
-                arquivo_pdf: state.generatedFilename,
+                arquivo_pdf: state.submissionId || 'registro-comando',
                 criado_em: new Date().toISOString(),
                 respostas_json: results.details
             };
@@ -1028,12 +846,12 @@
             appendLocalCommandRecord(payload);
 
             if (!isSupabaseConfigured()) {
-                return;
+                return false;
             }
 
             try {
                 const endpoint = `${getSupabaseRestBase()}/${SUPABASE_CONFIG.tableName}`;
-                await fetch(endpoint, {
+                const res = await fetch(endpoint, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -1043,8 +861,10 @@
                     },
                     body: JSON.stringify(payload)
                 });
+                return res.ok;
             } catch (err) {
                 console.warn('Falha ao enviar registro ao Supabase:', err);
+                return false;
             }
         }
 
@@ -1080,7 +900,7 @@
                 const seenKeys = new Set();
 
                 (Array.isArray(remoteRecords) ? remoteRecords : []).forEach(item => {
-                    const key = item.id ? `id:${item.id}` : `pdf:${item.arquivo_pdf || ''}:${item.criado_em || ''}`;
+                    const key = getRecordKey(item);
                     if (!seenKeys.has(key)) {
                         seenKeys.add(key);
                         merged.push(item);
@@ -1088,7 +908,7 @@
                 });
 
                 localRecords.forEach(item => {
-                    const key = item.id ? `id:${item.id}` : `pdf:${item.arquivo_pdf || ''}:${item.criado_em || ''}`;
+                    const key = getRecordKey(item);
                     if (!seenKeys.has(key)) {
                         seenKeys.add(key);
                         merged.push(item);
@@ -1145,8 +965,7 @@
 
             const filtered = commandRecordsCache.filter(rec => {
                 const nameMatch = String(rec.nome_rp || '').toLowerCase().includes(searchTerm);
-                const fileMatch = String(rec.arquivo_pdf || '').toLowerCase().includes(searchTerm);
-                const textOk = !searchTerm || nameMatch || fileMatch;
+                const textOk = !searchTerm || nameMatch;
 
                 const isApproved = Boolean(rec.aprovado) || Number(rec.percentual || 0) >= 70;
                 const statusOk =
@@ -1218,9 +1037,6 @@
                             </div>
                             <p class="mt-1 text-xs text-slate-600 font-mono">
                                 Nota: ${escapeHtml(rec.nota ?? 0)}/${escapeHtml(rec.total_questoes ?? 13)} (${escapeHtml(rec.percentual ?? 0)}%) • Tempo: ${escapeHtml(formatElapsedTime(rec.tempo_segundos))}
-                            </p>
-                            <p class="mt-0.5 text-[11px] text-slate-500 font-mono break-all">
-                                Arquivo: ${escapeHtml(rec.arquivo_pdf || '-')}
                             </p>
                         </div>
 
@@ -1319,11 +1135,8 @@
             }
 
             state.completed = true;
-            if (!state.uniqueSeq || !/^[a-z][0-9]{4}$/.test(state.uniqueSeq)) {
-                state.uniqueSeq = generateUniqueFiveCharSeq();
-            }
-            if (!state.generatedFilename) {
-                state.generatedFilename = buildPdfFilename(state.candidateName, state.uniqueSeq);
+            if (!state.submissionId) {
+                state.submissionId = generateSubmissionId();
             }
             saveStateToStorage();
 
@@ -1333,24 +1146,22 @@
 
             document.getElementById('summary-name').textContent = state.candidateName;
             document.getElementById('summary-time').textContent = formatElapsedTime(state.elapsedSeconds);
-            document.getElementById('summary-filename').textContent = state.generatedFilename;
-            document.getElementById('pdf-status-note').textContent = 'Gerando documento PDF...';
+            const statusNoteEl = document.getElementById('submission-status-note');
 
             updateProgressHeader();
 
-            try {
-                cachedPdfBlob = await buildProtectedPdfBlob(results);
-                document.getElementById('pdf-status-note').textContent =
-                    'PDF gerado. Caso o download não tenha iniciado automaticamente, clique em "Baixar PDF".';
-
-                if (!fromReload) {
-                    triggerBlobDownload(cachedPdfBlob, state.generatedFilename);
-                    await sendResultToSupabaseIfConfigured(results);
+            if (!fromReload || !state.submittedRemote) {
+                if (statusNoteEl) statusNoteEl.textContent = 'Enviando registro para análise de comandos...';
+                const sent = await sendResultToSupabaseIfConfigured(results);
+                state.submittedRemote = Boolean(sent);
+                saveStateToStorage();
+                if (statusNoteEl) {
+                    statusNoteEl.textContent = sent
+                        ? 'Registro enviado para a análise de comandos.'
+                        : 'AGUARDE SEU RESULTADO COM O RESPONSÁVEL DA AVALIAÇÃO.';
                 }
-            } catch (err) {
-                console.error('Erro ao gerar PDF:', err);
-                document.getElementById('pdf-status-note').textContent =
-                    'Não foi possível gerar o PDF automaticamente. Clique em "Baixar PDF" para tentar novamente.';
+            } else if (statusNoteEl) {
+                statusNoteEl.textContent = 'Registro enviado para a análise de comandos.';
             }
         }
 
@@ -1387,14 +1198,6 @@
                     e.preventDefault();
                     handleStartExam();
                 }
-            });
-
-            document.getElementById('redownload-pdf-btn').addEventListener('click', async () => {
-                if (!cachedPdfBlob) {
-                    const results = calculateResults();
-                    cachedPdfBlob = await buildProtectedPdfBlob(results);
-                }
-                triggerBlobDownload(cachedPdfBlob, state.generatedFilename || buildPdfFilename(state.candidateName, state.uniqueSeq));
             });
 
             const restored = loadStateFromStorage();
