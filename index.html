@@ -84,7 +84,7 @@
                     Enfermeiro Clínico • Assistente Médico
                 </p>
 
-                <!-- Seletor e Lista de Provas (aparecem quando há mais de 1 prova visível) -->
+                <!-- Seletor e Lista de Provas -->
                 <div id="welcome-exam-selector-box" class="hidden mt-6 max-w-lg mx-auto text-left space-y-4">
                     <div>
                         <label for="welcome-exam-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
@@ -362,15 +362,14 @@
                     <div id="cmd-records-list" class="space-y-3"></div>
                 </div>
 
-                <!-- TAB 2: Manage Exams (Create, Copy, Edit, Visibility, Delete) -->
+                <!-- TAB 2: Manage Exams -->
                 <div id="command-exams-view" class="hidden">
-                    <!-- Exams List View -->
                     <div id="exams-manager-list-wrapper">
                         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                             <div>
                                 <h3 class="text-base font-bold text-slate-900">Provas Cadastradas</h3>
                                 <p id="exams-sync-status" class="text-xs text-slate-500 mt-0.5">
-                                    Use o olho para visibilidade ou Copiar para duplicar uma prova e ajustar detalhes.
+                                    Use o olho para exibir/ocultar ou Copiar para duplicar uma prova e ajustar detalhes.
                                 </p>
                             </div>
                             <button
@@ -388,7 +387,6 @@
                         <div id="exams-list-container" class="space-y-3"></div>
                     </div>
 
-                    <!-- Exam Editor Form View -->
                     <div id="exam-editor-wrapper" class="hidden space-y-5">
                         <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
                             <h3 id="exam-editor-heading" class="text-base font-bold text-slate-900">
@@ -773,6 +771,15 @@
             return JSON.parse(JSON.stringify(obj));
         }
 
+        function normalizePersonName(name) {
+            return String(name || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .toLowerCase();
+        }
+
         function shuffleArray(items) {
             const arr = items.slice();
             for (let i = arr.length - 1; i > 0; i--) {
@@ -958,7 +965,8 @@
         function getActiveExam() {
             if (state.candidateName && state.examId) {
                 const startedExam = examsCatalog.find(e => e.id === state.examId);
-                if (startedExam) return startedExam;
+                if (startedExam && startedExam.visibleToCandidates !== false) return startedExam;
+                if (startedExam && state.completed) return startedExam;
             }
             const visible = getVisibleExams();
             return (
@@ -1065,7 +1073,7 @@
         async function syncExamsFromSupabase() {
             const statusEl = document.getElementById('exams-sync-status');
             if (!isSupabaseConfigured() || !SUPABASE_CONFIG.examsTableName) {
-                if (statusEl) statusEl.textContent = 'Use o olho para visibilidade ou Copiar para duplicar uma prova e ajustar detalhes.';
+                if (statusEl) statusEl.textContent = 'Use o olho para exibir/ocultar ou Copiar para duplicar uma prova e ajustar detalhes.';
                 renderExamsManagerList();
                 return;
             }
@@ -1112,10 +1120,11 @@
         }
 
         async function upsertExamToSupabase(examObj) {
-            if (!isSupabaseConfigured() || !SUPABASE_CONFIG.examsTableName) return;
+            const statusEl = document.getElementById('exams-sync-status');
+            if (!isSupabaseConfigured() || !SUPABASE_CONFIG.examsTableName) return false;
             try {
                 const endpoint = `${getSupabaseRestBase()}/${SUPABASE_CONFIG.examsTableName}?on_conflict=id`;
-                await fetch(endpoint, {
+                const res = await fetch(endpoint, {
                     method: 'POST',
                     headers: getSupabaseHeaders({
                         'Prefer': 'resolution=merge-duplicates,return=minimal'
@@ -1131,23 +1140,40 @@
                         atualizado_em: examObj.updatedAt
                     }])
                 });
+                if (!res.ok) {
+                    const errMsg = await parseSupabaseErrorMessage(res);
+                    if (statusEl) statusEl.textContent = `Salvo localmente (nuvem: ${errMsg}).`;
+                    return false;
+                }
+                if (statusEl) statusEl.textContent = 'Sincronizado com o Supabase.';
+                return true;
             } catch (err) {
-                console.warn('Falha ao salvar prova no Supabase:', err);
+                if (statusEl) statusEl.textContent = `Salvo localmente (erro de rede: ${err?.message || 'falha'}).`;
+                return false;
             }
         }
 
         async function deleteExamFromSupabase(examId) {
-            if (!isSupabaseConfigured() || !SUPABASE_CONFIG.examsTableName) return;
+            const statusEl = document.getElementById('exams-sync-status');
+            if (!isSupabaseConfigured() || !SUPABASE_CONFIG.examsTableName) return false;
             try {
                 const endpoint = `${getSupabaseRestBase()}/${SUPABASE_CONFIG.examsTableName}?id=eq.${encodeURIComponent(examId)}`;
-                await fetch(endpoint, {
+                const res = await fetch(endpoint, {
                     method: 'DELETE',
                     headers: getSupabaseHeaders({
                         'Prefer': 'return=minimal'
                     })
                 });
+                if (!res.ok) {
+                    const errMsg = await parseSupabaseErrorMessage(res);
+                    if (statusEl) statusEl.textContent = `Removido localmente (nuvem: ${errMsg}).`;
+                    return false;
+                }
+                if (statusEl) statusEl.textContent = 'Prova removida na nuvem e localmente.';
+                return true;
             } catch (err) {
-                console.warn('Falha ao remover prova no Supabase:', err);
+                if (statusEl) statusEl.textContent = `Removido localmente (erro de rede: ${err?.message || 'falha'}).`;
+                return false;
             }
         }
 
@@ -1223,15 +1249,16 @@
                             <button
                                 type="button"
                                 data-toggle-visibility
-                                title="${isVisible ? 'Ocultar prova para candidatos' : 'Tornar prova visível para candidatos'}"
-                                aria-label="${isVisible ? 'Ocultar prova para candidatos' : 'Tornar prova visível para candidatos'}"
-                                class="inline-flex items-center justify-center rounded-lg border ${
+                                title="${isVisible ? 'Ocultar prova para candidatos' : 'Exibir prova para candidatos'}"
+                                aria-label="${isVisible ? 'Ocultar prova para candidatos' : 'Exibir prova para candidatos'}"
+                                class="inline-flex items-center gap-1.5 rounded-lg border ${
                                     isVisible
                                         ? 'border-emerald-200 bg-white hover:bg-emerald-50 text-emerald-700'
-                                        : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-500'
-                                } p-2 transition cursor-pointer"
+                                        : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-600'
+                                } px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer"
                             >
                                 ${getEyeIconSvg(isVisible)}
+                                <span>${isVisible ? 'Exibindo' : 'Oculta'}</span>
                             </button>
 
                             ${isVisible && !isSelectedForCandidates ? `
@@ -1604,53 +1631,53 @@
         }
 
         function normalizeCandidateKey(name) {
-            return String(name || '').trim().toLowerCase();
+            return normalizePersonName(name);
+        }
+
+        function mergeTwoRetakeItems(a, b) {
+            const statusRank = (s) => (s === 'authorized' ? 2 : 1);
+            const primary = statusRank(a.status) >= statusRank(b.status) ? a : b;
+            const secondary = primary === a ? b : a;
+            return {
+                ...secondary,
+                ...primary,
+                submissionId: primary.submissionId || secondary.submissionId,
+                candidateName: (primary.candidateName || secondary.candidateName || 'Candidato').trim(),
+                elapsedSeconds: Math.max(Number(primary.elapsedSeconds || 0), Number(secondary.elapsedSeconds || 0)),
+                status: primary.status,
+                requestedAt: primary.requestedAt || secondary.requestedAt
+            };
         }
 
         function deduplicateRetakeRequests(items) {
-            const bySubmission = new Map();
-            const byName = new Map();
+            const mergedByPersonOrSub = [];
 
             (Array.isArray(items) ? items : []).forEach(raw => {
                 const item = normalizeRetakeRow(raw);
-                if (!item.submissionId) return;
+                const subId = String(item.submissionId || '').trim();
+                const nameKey = normalizeCandidateKey(item.candidateName);
+                if (!subId && !nameKey) return;
 
-                const prevBySub = bySubmission.get(item.submissionId);
-                if (!prevBySub) {
-                    bySubmission.set(item.submissionId, item);
-                } else {
-                    const statusRank = (s) => (s === 'authorized' ? 2 : 1);
-                    const chosenStatus = statusRank(item.status) >= statusRank(prevBySub.status) ? item.status : prevBySub.status;
-                    bySubmission.set(item.submissionId, {
-                        ...prevBySub,
+                const matchIdx = mergedByPersonOrSub.findIndex(existing => {
+                    const sameSub = subId && existing.submissionId === subId;
+                    const samePerson = nameKey && normalizeCandidateKey(existing.candidateName) === nameKey;
+                    return sameSub || samePerson;
+                });
+
+                if (matchIdx === -1) {
+                    mergedByPersonOrSub.push({
                         ...item,
-                        status: chosenStatus,
-                        elapsedSeconds: Math.max(prevBySub.elapsedSeconds || 0, item.elapsedSeconds || 0)
+                        submissionId: subId || generateSubmissionId()
+                    });
+                } else {
+                    mergedByPersonOrSub[matchIdx] = mergeTwoRetakeItems(mergedByPersonOrSub[matchIdx], {
+                        ...item,
+                        submissionId: mergedByPersonOrSub[matchIdx].submissionId || subId
                     });
                 }
             });
 
-            const uniqueList = Array.from(bySubmission.values());
-            uniqueList.forEach(item => {
-                const nameKey = normalizeCandidateKey(item.candidateName);
-                if (!nameKey) return;
-                const existing = byName.get(nameKey);
-                if (!existing) {
-                    byName.set(nameKey, item);
-                } else {
-                    const statusRank = (s) => (s === 'authorized' ? 2 : 1);
-                    const useNew =
-                        statusRank(item.status) > statusRank(existing.status) ||
-                        (statusRank(item.status) === statusRank(existing.status) &&
-                            new Date(item.requestedAt || 0) >= new Date(existing.requestedAt || 0));
-                    if (useNew) {
-                        byName.set(nameKey, item);
-                    }
-                }
-            });
-
-            const keptIds = new Set(Array.from(byName.values()).map(i => i.submissionId));
-            return uniqueList.filter(i => !normalizeCandidateKey(i.candidateName) || keptIds.has(i.submissionId));
+            return mergedByPersonOrSub;
         }
 
         function getLocalRetakeRequests() {
@@ -1676,20 +1703,22 @@
             const normEntry = normalizeRetakeRow(entry);
             const nameKey = normalizeCandidateKey(normEntry.candidateName);
 
-            const filtered = list.filter(item => {
-                const sameSub = item.submissionId === normEntry.submissionId;
+            const matching = list.filter(item => {
+                const sameSub = normEntry.submissionId && item.submissionId === normEntry.submissionId;
                 const sameName = nameKey && normalizeCandidateKey(item.candidateName) === nameKey;
-                return !sameSub && !sameName;
+                return sameSub || sameName;
             });
 
-            filtered.unshift(normEntry);
-            saveLocalRetakeRequests(filtered);
+            const others = list.filter(item => !matching.includes(item));
+            const combined = matching.reduce((acc, cur) => mergeTwoRetakeItems(acc, cur), normEntry);
+
+            saveLocalRetakeRequests([combined, ...others]);
         }
 
         function removeLocalRetakeRequestBySubmissionId(submissionId) {
             const nameKey = normalizeCandidateKey(state.candidateName);
             const filtered = getLocalRetakeRequests().filter(item => {
-                const sameSub = item.submissionId === submissionId;
+                const sameSub = submissionId && item.submissionId === submissionId;
                 const sameName = submissionId === state.submissionId && nameKey && normalizeCandidateKey(item.candidateName) === nameKey;
                 return !sameSub && !sameName;
             });
@@ -1700,7 +1729,7 @@
             return {
                 id: row?.id ?? null,
                 submissionId: row?.submission_id || row?.submissionId || '',
-                candidateName: row?.nome_rp || row?.candidateName || 'Candidato',
+                candidateName: String(row?.nome_rp || row?.candidateName || 'Candidato').trim(),
                 elapsedSeconds: Number(row?.tempo_segundos ?? row?.elapsedSeconds ?? 0) || 0,
                 status: row?.status === 'authorized' ? 'authorized' : 'pending',
                 requestedAt: row?.criado_em || row?.requestedAt || new Date().toISOString()
@@ -1725,8 +1754,8 @@
                 }
 
                 const rows = await res.json();
-                const list = deduplicateRetakeRequests((Array.isArray(rows) ? rows : []).filter(r => r?.submission_id || r?.submissionId));
-                return { ok: true, list, info: `Sincronizado (${list.length} pedido(s) na nuvem).` };
+                const list = deduplicateRetakeRequests((Array.isArray(rows) ? rows : []).filter(r => r?.submission_id || r?.submissionId || r?.nome_rp));
+                return { ok: true, list, info: `Sincronizado (${list.length} pessoa(s) na nuvem).` };
             } catch (err) {
                 return {
                     ok: false,
@@ -1769,7 +1798,7 @@
 
             const entry = {
                 submissionId: state.submissionId,
-                candidateName: state.candidateName || 'Candidato',
+                candidateName: (state.candidateName || 'Candidato').trim(),
                 elapsedSeconds: Math.max(state.elapsedSeconds || 0, existingLocal?.elapsedSeconds || 0),
                 status: existingLocal?.status === 'authorized' ? 'authorized' : 'pending',
                 requestedAt: existingLocal?.requestedAt || new Date().toISOString()
@@ -1783,7 +1812,34 @@
 
             if (isSupabaseConfigured() && SUPABASE_CONFIG.retakeTableName) {
                 try {
-                    const endpoint = `${getSupabaseRestBase()}/${SUPABASE_CONFIG.retakeTableName}?on_conflict=submission_id`;
+                    const restBase = getSupabaseRestBase();
+                    let targetSubmissionId = entry.submissionId;
+
+                    if (nameKey) {
+                        const lookupByNameUrl = `${restBase}/${SUPABASE_CONFIG.retakeTableName}?select=submission_id,nome_rp,status,tempo_segundos,criado_em&order=criado_em.desc&limit=50`;
+                        const lookupRes = await fetch(lookupByNameUrl, {
+                            method: 'GET',
+                            headers: getSupabaseHeaders()
+                        });
+                        if (lookupRes.ok) {
+                            const rows = await lookupRes.json();
+                            const samePersonRow = (Array.isArray(rows) ? rows : []).find(
+                                r => normalizeCandidateKey(r?.nome_rp) === nameKey
+                            );
+                            if (samePersonRow && samePersonRow.submission_id) {
+                                targetSubmissionId = samePersonRow.submission_id;
+                                state.submissionId = targetSubmissionId;
+                                entry.submissionId = targetSubmissionId;
+                                if (samePersonRow.status === 'authorized') {
+                                    entry.status = 'authorized';
+                                }
+                                upsertLocalRetakeRequest(entry);
+                                saveStateToStorage();
+                            }
+                        }
+                    }
+
+                    const endpoint = `${restBase}/${SUPABASE_CONFIG.retakeTableName}?on_conflict=submission_id`;
                     const res = await fetch(endpoint, {
                         method: 'POST',
                         headers: getSupabaseHeaders({
@@ -1825,32 +1881,28 @@
 
             if (isSupabaseConfigured() && SUPABASE_CONFIG.retakeTableName) {
                 try {
-                    let filterQuery = '';
-                    if (state.submissionId) {
-                        filterQuery = `submission_id=eq.${encodeURIComponent(state.submissionId)}`;
-                    } else if (state.candidateName) {
-                        filterQuery = `nome_rp=eq.${encodeURIComponent(state.candidateName)}`;
-                    }
+                    const endpoint = `${getSupabaseRestBase()}/${SUPABASE_CONFIG.retakeTableName}?select=submission_id,nome_rp,tempo_segundos,status,criado_em&order=criado_em.desc&limit=50`;
+                    const res = await fetch(endpoint, {
+                        method: 'GET',
+                        headers: getSupabaseHeaders()
+                    });
 
-                    if (filterQuery) {
-                        const endpoint = `${getSupabaseRestBase()}/${SUPABASE_CONFIG.retakeTableName}?${filterQuery}&select=submission_id,nome_rp,tempo_segundos,status,criado_em&order=criado_em.desc&limit=1`;
-                        const res = await fetch(endpoint, {
-                            method: 'GET',
-                            headers: getSupabaseHeaders()
+                    if (res.ok) {
+                        const rows = await res.json();
+                        const matched = (Array.isArray(rows) ? rows : []).find(r => {
+                            const sameSub = state.submissionId && r?.submission_id === state.submissionId;
+                            const sameName = nameKey && normalizeCandidateKey(r?.nome_rp) === nameKey;
+                            return sameSub || sameName;
                         });
-
-                        if (res.ok) {
-                            const rows = await res.json();
-                            if (Array.isArray(rows) && rows.length > 0) {
-                                const normalized = normalizeRetakeRow(rows[0]);
-                                status = normalized.status;
-                                if (normalized.submissionId) {
-                                    state.submissionId = normalized.submissionId;
-                                }
-                                upsertLocalRetakeRequest(normalized);
-                                state.retakeRequested = true;
-                                saveStateToStorage();
+                        if (matched) {
+                            const normalized = normalizeRetakeRow(matched);
+                            status = normalized.status;
+                            if (normalized.submissionId) {
+                                state.submissionId = normalized.submissionId;
                             }
+                            upsertLocalRetakeRequest(normalized);
+                            state.retakeRequested = true;
+                            saveStateToStorage();
                         }
                     }
                 } catch (_) {
@@ -2018,7 +2070,7 @@
             if (rec && String(rec.arquivo_pdf || '').trim() !== '') {
                 return `ref:${String(rec.arquivo_pdf).trim()}`;
             }
-            const normName = String(rec?.nome_rp || '').trim().toLowerCase();
+            const normName = normalizePersonName(rec?.nome_rp);
             const nota = Number(rec?.nota ?? 0);
             const total = Number(rec?.total_questoes ?? 0);
             const tempo = Number(rec?.tempo_segundos ?? 0);
@@ -2035,7 +2087,7 @@
         function isDuplicateRecord(existingList, candidate) {
             const candidateKey = getRecordKey(candidate);
             const candRef = String(candidate?.arquivo_pdf || '').trim();
-            const candName = String(candidate?.nome_rp || '').trim().toLowerCase();
+            const candName = normalizePersonName(candidate?.nome_rp);
             const candNota = Number(candidate?.nota ?? 0);
             const candTotal = Number(candidate?.total_questoes ?? 0);
             const candTempo = Number(candidate?.tempo_segundos ?? 0);
@@ -2044,7 +2096,7 @@
                 if (getRecordKey(item) === candidateKey) return true;
                 const itemRef = String(item?.arquivo_pdf || '').trim();
                 if (candRef && itemRef && candRef === itemRef) return true;
-                const itemName = String(item?.nome_rp || '').trim().toLowerCase();
+                const itemName = normalizePersonName(item?.nome_rp);
                 if (
                     candName &&
                     itemName === candName &&
@@ -2627,11 +2679,11 @@
             const dedupedCache = deduplicateRecordList(commandRecordsCache);
             commandRecordsCache = dedupedCache;
 
-            const searchTerm = (document.getElementById('cmd-search-input')?.value || '').trim().toLowerCase();
+            const searchTerm = normalizePersonName(document.getElementById('cmd-search-input')?.value || '');
             const statusFilter = document.getElementById('cmd-status-filter')?.value || 'all';
 
             const filtered = dedupedCache.filter(rec => {
-                const nameMatch = String(rec.nome_rp || '').toLowerCase().includes(searchTerm);
+                const nameMatch = normalizePersonName(rec.nome_rp).includes(searchTerm);
                 const textOk = !searchTerm || nameMatch;
 
                 const isApproved = Boolean(rec.aprovado) || Number(rec.percentual || 0) >= 70;
@@ -2857,7 +2909,6 @@
                 if (commandAuthenticated) fetchCommandRecords();
             });
 
-            // Command Tabs & Exam Editor Listeners
             document.getElementById('tab-results-btn').addEventListener('click', () => switchCommandTab('results'));
             document.getElementById('tab-exams-btn').addEventListener('click', () => switchCommandTab('exams'));
             document.getElementById('new-exam-btn').addEventListener('click', () => openExamEditor(null, { asCopy: false }));
