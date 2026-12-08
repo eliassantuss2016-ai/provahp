@@ -1,0 +1,4800 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hub de Gestão RP • Hospital de Mesa</title>
+  <style>
+    :root {
+      --bg: #080c14;
+      --surface: #111827;
+      --surface-2: #182236;
+      --surface-3: #1f2c44;
+      --border: #2a3a58;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.16);
+      --gold: #f59e0b;
+      --gold-light: #fef3c7;
+      --gold-soft: #fde68a;
+      --green: #22c55e;
+      --blue: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at top right, rgba(239, 68, 68, 0.08), transparent 36%),
+        radial-gradient(circle at top left, rgba(245, 158, 11, 0.08), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      padding-bottom: 94px;
+      line-height: 1.48;
+    }
+
+    /* TOPBAR */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      background: rgba(8, 12, 20, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: #fff;
+      font-size: 21px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 18px rgba(239, 68, 68, 0.35);
+    }
+
+    .brand-texts h1 {
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-texts p {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .top-right-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .count-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--gold-soft);
+    }
+
+    .crown-btn {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.65);
+      color: var(--gold-light);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      line-height: 1;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .crown-btn.unlocked {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #080c14;
+      font-size: 11px;
+    }
+
+    .admin-only { display: none !important; }
+    body.admin-unlocked .admin-only { display: revert !important; }
+
+    .wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .section-view { display: none; }
+    .section-view.active { display: block; }
+
+    /* PÁGINA INICIAL */
+    .hero-panel {
+      background: linear-gradient(145deg, #131c2e 0%, #0f172a 60%, #1c1614 100%);
+      border: 1.5px solid rgba(245, 158, 11, 0.45);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: var(--gold-soft);
+      font-size: 10.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .hero-panel h2 {
+      font-size: 19px;
+      font-weight: 900;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .hero-panel p {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .anchor-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .anchor-strip::-webkit-scrollbar { display: none; }
+
+    .anchor-link {
+      flex-shrink: 0;
+      text-decoration: none;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .anchor-link.gold {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: var(--gold);
+      color: var(--gold-light);
+    }
+
+    /* CARDS PADRÃO */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .card.comando-card {
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.12) 0%, rgba(17, 24, 39, 0.98) 100%);
+      border: 1.5px solid rgba(245, 158, 11, 0.65);
+    }
+
+    .card h3 {
+      font-size: 14.5px;
+      font-weight: 900;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-toggle-header {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 14.5px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      padding: 2px 0;
+    }
+
+    .collapsible-body {
+      display: none;
+      margin-top: 12px;
+    }
+
+    .card.collapsible.open .collapsible-body {
+      display: block;
+    }
+
+    .header-actions-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .section-heading {
+      margin-bottom: 12px;
+    }
+
+    .section-heading h2 {
+      font-size: 17px;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .section-heading p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* CARTILHA ILUSTRADA */
+    .cartilha-box {
+      background: linear-gradient(180deg, #161d2c 0%, #1d1613 100%);
+      border: 2px solid var(--gold);
+      border-radius: 18px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      font-size: 13.5px;
+    }
+
+    .cartilha-art {
+      width: 100%;
+      display: block;
+      border-bottom: 1.5px solid rgba(245, 158, 11, 0.4);
+      background: #091322;
+    }
+
+    .cartilha-content { padding: 14px; }
+
+    .cartilha-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--gold-light);
+      margin-bottom: 6px;
+      line-height: 1.25;
+    }
+
+    .cartilha-lead {
+      font-size: 13.5px;
+      color: var(--gold-soft);
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
+
+    .scope-highlight {
+      background: rgba(11, 15, 23, 0.85);
+      border: 1.5px solid rgba(239, 68, 68, 0.6);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .scope-highlight h3 {
+      font-size: 14px;
+      font-weight: 900;
+      text-transform: uppercase;
+      color: #fca5a5;
+      margin-bottom: 10px;
+      line-height: 1.35;
+    }
+
+    .scope-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      border: 1px solid rgba(245, 158, 11, 0.25);
+    }
+
+    .scope-cols {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .scope-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+      font-size: 13.5px;
+      line-height: 1.48;
+    }
+
+    .scope-box strong {
+      display: block;
+      color: var(--gold-soft);
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    .mini-card {
+      background: rgba(11, 15, 23, 0.78);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .mini-card h3 {
+      font-size: 14px;
+      font-weight: 900;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+      letter-spacing: 0.3px;
+      line-height: 1.35;
+    }
+
+    .mini-card p, .mini-card li {
+      font-size: 13.5px;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .mini-card ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tipos-stack {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .tipo-row {
+      background: var(--surface-2);
+      border: 1px solid rgba(239, 68, 68, 0.38);
+      border-left: 4px solid var(--red);
+      border-radius: 12px;
+      padding: 11px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .tipo-badge-svg {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      display: grid;
+      place-items: center;
+    }
+
+    .tipo-row strong {
+      display: block;
+      font-size: 13.5px;
+      color: #fca5a5;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+      line-height: 1.3;
+    }
+
+    .tipo-row span {
+      font-size: 13.5px;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .cartilha-end {
+      margin-top: 12px;
+      background: var(--gold);
+      color: #0b0f17;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .cartilha-end strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 900;
+      margin-bottom: 3px;
+      line-height: 1.35;
+    }
+
+    .cartilha-end span {
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.45;
+      display: block;
+    }
+
+    .assessoria-note {
+      margin-top: 12px;
+      font-size: 13.5px;
+      color: var(--gold-soft);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      line-height: 1.4;
+    }
+
+    /* FORMULÁRIOS E BOTÕES */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .inline-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    label {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+
+    textarea {
+      min-height: 78px;
+      resize: vertical;
+    }
+
+    .btn {
+      background: var(--red);
+      color: #fff;
+      border: none;
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn.sec {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn.gold {
+      background: var(--gold);
+      color: #0b0f17;
+    }
+
+    .btn.green {
+      background: #16a34a;
+      color: #fff;
+    }
+
+    .btn.blue {
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #bae6fd;
+    }
+
+    .btn.play-btn {
+      background: rgba(34, 197, 94, 0.18);
+      border: 1px solid rgba(34, 197, 94, 0.65);
+      color: #bbf7d0;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .btn.icon-btn {
+      padding: 7px 10px;
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .btn.sm { padding: 7px 10px; font-size: 11.5px; }
+
+    .req-box {
+      background: var(--surface-2);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .req-alert {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+
+    .restante-campos {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .restante-campos.unlocked {
+      display: block;
+    }
+
+    /* SEÇÃO SIST HP MACROS */
+    .checkbox-inline-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      cursor: pointer;
+    }
+
+    .checkbox-inline-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--red);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .checkbox-inline-row span {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .macro-actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn-copia-livre {
+      background: #8b5cf6;
+      color: #fff;
+      border: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-copia-livre.copied {
+      background: var(--green);
+      color: #052e16;
+    }
+
+    .btn-copia-discord {
+      background: #5865f2;
+      color: #fff;
+      border: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-copia-discord svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    .btn-copia-discord.copied {
+      background: var(--green);
+      color: #052e16;
+    }
+
+    .hp-macro-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hp-macro-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--red);
+      border-radius: 14px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hp-macro-card.flobby-tipo {
+      border-left-color: #3b82f6;
+    }
+
+    .hp-macro-card.custom-tipo {
+      border-left-color: var(--gold);
+    }
+
+    .hp-macro-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hp-macro-title {
+      font-size: 12.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      color: #fca5a5;
+    }
+
+    .hp-macro-card.flobby-tipo .hp-macro-title {
+      color: #93c5fd;
+    }
+
+    .hp-macro-card.custom-tipo .hp-macro-title {
+      color: var(--gold-light);
+    }
+
+    .hp-macro-code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #f8fafc;
+      word-break: break-word;
+    }
+
+    .btn-copy-macro {
+      width: 100%;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--red);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.18s;
+    }
+
+    .hp-macro-card.flobby-tipo .btn-copy-macro {
+      background: #2563eb;
+    }
+
+    .hp-macro-card.custom-tipo .btn-copy-macro {
+      background: var(--gold);
+      color: #080c14;
+    }
+
+    .btn-copy-macro.copied {
+      background: var(--green) !important;
+      color: #052e16 !important;
+    }
+
+    .macro-hint-box {
+      background: var(--surface-2);
+      border: 1px dashed rgba(245, 158, 11, 0.45);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .macro-hint-box code {
+      color: var(--gold-soft);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* TAGS E LISTAS */
+    .tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--red-soft);
+      color: #fca5a5;
+      margin-right: 4px;
+    }
+    .tag.gold { background: rgba(245, 158, 11, 0.22); color: var(--gold-soft); }
+    .tag.green { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .tag.blue { background: rgba(56, 189, 248, 0.2); color: #bae6fd; }
+
+    .id-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 900;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: var(--gold-light);
+    }
+
+    .aval-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+
+    .aval-pill.ok {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #86efac;
+    }
+
+    /* INDICADORES TEÓRICA E PRÁTICA NO PERFIL DO EFETIVO */
+    .instrucao-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+
+    .instrucao-status-pill.feita {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.6);
+      color: #86efac;
+    }
+
+    .instrucao-status-pill.nao-feita {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #fca5a5;
+    }
+
+    .instrucao-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .instrucao-status-pill.feita .instrucao-dot {
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.85);
+    }
+
+    .instrucao-status-pill.nao-feita .instrucao-dot {
+      background: var(--red);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+    }
+
+    .btn.inst-toggle-ok {
+      background: rgba(34, 197, 94, 0.22);
+      border: 1px solid rgba(34, 197, 94, 0.65);
+      color: #86efac;
+    }
+
+    .btn.inst-toggle-no {
+      background: rgba(239, 68, 68, 0.22);
+      border: 1px solid rgba(239, 68, 68, 0.65);
+      color: #fca5a5;
+    }
+
+    .list-box {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .list-box li {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+    }
+
+    /* LOGS E HISTÓRICO */
+    .logs-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 320px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .log-entry {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3.5px solid var(--gold);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .log-entry.jaleco-up { border-left-color: var(--green); }
+    .log-entry.jaleco-down { border-left-color: var(--red); }
+    .log-entry.info-edit { border-left-color: var(--blue); }
+
+    .log-main {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .log-meta {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* SOLICITAÇÕES PENDENTES E FÉRIAS */
+    .solicitacao-item {
+      background: var(--surface-2);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+    }
+
+    .solicitacao-item.saida {
+      border-color: rgba(239, 68, 68, 0.55);
+    }
+
+    .solicitacao-item.ferias {
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    .solicitacao-topo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 7px;
+    }
+
+    .solicitacao-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 9px;
+      font-size: 11.5px;
+    }
+
+    .inst-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-weight: 700;
+    }
+
+    .inst-pill.ok { border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
+    .inst-pill.no { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+
+    .solicitacao-motivo {
+      font-size: 12px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin-bottom: 9px;
+    }
+
+    .solicitacao-ajustes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+
+    .solicitacao-btns { display: flex; gap: 8px; }
+
+    .ferias-card {
+      background: var(--surface-2);
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .countdown-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.65);
+      color: #e0f2fe;
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+
+    /* COMANDO EXCLUSIVO + EFETIVO */
+    .comando-chefe-linha { margin-bottom: 10px; }
+
+    .comando-sub-linha {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .comando-sub-linha { grid-template-columns: 1fr; }
+    }
+
+    .comando-slot {
+      background: var(--surface-2);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .comando-slot.chefe {
+      border-color: var(--gold);
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .comando-trigger {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 10px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .comando-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.25);
+      color: var(--gold-light);
+      border: 1px solid rgba(245, 158, 11, 0.6);
+      margin-right: 5px;
+    }
+
+    .comando-nome { font-size: 13.5px; font-weight: 800; color: #fff; }
+    .comando-slot.chefe .comando-nome { font-size: 15.5px; font-weight: 900; }
+
+    .comando-detalhes {
+      display: none;
+      padding: 8px 11px 11px;
+      border-top: 1px solid rgba(245, 158, 11, 0.25);
+    }
+
+    .comando-slot.expanded .comando-detalhes { display: block; }
+
+    .comando-vazio {
+      background: rgba(24, 34, 54, 0.55);
+      border: 1px dashed rgba(245, 158, 11, 0.35);
+      border-radius: 12px;
+      padding: 10px 11px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .turno-painel {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(56, 189, 248, 0.08));
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .role-group {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .role-group:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+
+    .role-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--gold-soft);
+      margin-bottom: 6px;
+      letter-spacing: 0.4px;
+    }
+
+    .mini-pill-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .mini-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .member-row-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+
+    .member-row-item.is-leader { border-color: rgba(245, 158, 11, 0.7); }
+
+    .member-row-trigger {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 12px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .member-line-1 { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+    .patente-badge {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fecaca;
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+    }
+
+    .funcao-inline-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 7px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: rgba(34, 197, 94, 0.16);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #bbf7d0;
+    }
+
+    .funcao-inline-badge.lider {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: var(--gold-light);
+    }
+
+    .member-name-highlight { font-size: 16px; font-weight: 800; color: #fff; }
+    .expand-caret { font-size: 12px; color: var(--muted); font-weight: 800; flex-shrink: 0; }
+
+    .member-details-panel {
+      display: none;
+      padding: 10px 13px 13px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .member-row-item.expanded .member-details-panel { display: block; }
+
+    .member-line-2 {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .discord-copy-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      background: rgba(88, 101, 242, 0.22);
+      border: 1px solid rgba(114, 137, 218, 0.65);
+      color: #e0e7ff;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .discord-copy-btn svg { width: 17px; height: 17px; fill: currentColor; flex-shrink: 0; }
+
+    .meta-banner {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+
+    .meta-turno { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.42); color: #bae6fd; }
+    .meta-funcao { background: rgba(34, 197, 94, 0.15); border-color: rgba(34, 197, 94, 0.42); color: #bbf7d0; }
+    .meta-funcao.lider { background: rgba(245, 158, 11, 0.22); border-color: rgba(245, 158, 11, 0.65); color: var(--gold-light); }
+
+    .perfil-funcao-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: rgba(11, 15, 23, 0.72);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+
+    .perfil-funcao-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .member-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .role-select-inline { width: auto; padding: 6px 8px; font-size: 11.5px; border-radius: 8px; }
+
+    /* PAINEL DE EDIÇÃO ABERTO APÓS INSERIR O ID DO COMANDO */
+    .member-edit-box {
+      display: none;
+      margin-top: 10px;
+      background: rgba(8, 12, 20, 0.78);
+      border: 1px solid rgba(34, 197, 94, 0.6);
+      border-radius: 12px;
+      padding: 11px;
+    }
+
+    .member-edit-box.open { display: block; }
+
+    /* PAGINAÇÃO A CADA 15 EFETIVOS */
+    .pagination-bar {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pagination-info {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .pagination-btns {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .page-num-btn {
+      min-width: 32px;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .page-num-btn.active {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #080c14;
+    }
+
+    /* MODAIS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 250;
+      background: rgba(5, 8, 14, 0.82);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--surface);
+      border: 1.5px solid var(--gold);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-card h4 {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--gold-light);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .modal-card p { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+
+    .balao-lista { display: flex; flex-direction: column; gap: 9px; margin-bottom: 14px; }
+
+    .balao-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .balao-item-label { font-size: 12.5px; font-weight: 800; color: var(--text); }
+    .balao-choice { width: auto; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    .modal-err {
+      font-size: 11.5px;
+      color: #fca5a5;
+      margin-top: 6px;
+      min-height: 16px;
+      font-weight: 700;
+    }
+
+    .modal-btns { display: flex; gap: 8px; margin-top: 10px; }
+
+    /* RODAPÉ PADRÃO */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background: rgba(17, 24, 39, 0.98);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+      padding: 6px 3px;
+    }
+
+    .b-nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 9px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .b-nav-btn svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      flex-shrink: 0;
+    }
+
+    .b-nav-btn.active {
+      color: #fff;
+      background: var(--red);
+    }
+
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #16a34a;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      z-index: 300;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    @media (min-width: 768px) {
+      .tipos-stack, .scope-cols, .form-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast">Copiado!</div>
+
+  <!-- MODAL DE SENHA DA COROA -->
+  <div id="crownModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="crownModalTitle">
+    <div class="modal-card">
+      <h4 id="crownModalTitle"><span>👑</span> Acesso de Gestão</h4>
+      <p>Digite a senha para liberar aprovação de ingresso, férias, desligamento, função, aval e criação de macros.</p>
+      <form onsubmit="handleCrownPasswordSubmit(event)">
+        <input type="password" id="crownPasswordInput" placeholder="Senha de gestão" autocomplete="current-password" required />
+        <div id="crownModalErr" class="modal-err"></div>
+        <div class="modal-btns">
+          <button type="button" class="btn sec" style="flex:1;" onclick="closeCrownModal()">Cancelar</button>
+          <button type="submit" class="btn gold" style="flex:1;">Entrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL PARA INSERIR O ID (4 ALGARISMOS) DADO PELO COMANDO E ABRIR EDIÇÃO -->
+  <div id="idEdicaoModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="idEdicaoTitle">
+    <div class="modal-card">
+      <h4 id="idEdicaoTitle"><span>▶️</span> Editar com ID do Comando</h4>
+      <p>Insira o ID de 4 algarismos informado pelo comando para abrir os campos de edição.</p>
+      <form onsubmit="handleAbrirEdicaoPorId(event)">
+        <label for="inputIdEdicao">ID (4 algarismos)</label>
+        <input type="number" id="inputIdEdicao" placeholder="Ex: 1024" min="1000" max="9999" step="1" required />
+        <div id="idEdicaoErr" class="modal-err"></div>
+        <div class="modal-btns">
+          <button type="button" class="btn sec" style="flex:1;" onclick="closeIdEdicaoModal()">Cancelar</button>
+          <button type="submit" class="btn green" style="flex:1;">Abrir Edição</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BALÃO DE 3 ITENS APÓS FINALIZAR CADASTRO DE INGRESSO -->
+  <div id="solicBalaoModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="balaoTitle">
+    <div class="modal-card">
+      <h4 id="balaoTitle"><span>📋</span> Finalizar Solicitação de Ingresso</h4>
+      <p id="balaoResumo" style="color:var(--gold-soft); font-weight:700;"></p>
+      <div id="balaoDuplicidade" class="modal-err" style="margin-bottom:8px;"></div>
+
+      <div class="balao-lista">
+        <div class="balao-item">
+          <span class="balao-item-label">1. Já fez Instrução Teórica?</span>
+          <select id="balaoTeorica" class="balao-choice">
+            <option value="Sim">Sim</option>
+            <option value="Não">Não</option>
+          </select>
+        </div>
+
+        <div class="balao-item">
+          <span class="balao-item-label">2. Já fez Instrução Prática?</span>
+          <select id="balaoPratica" class="balao-choice">
+            <option value="Sim">Sim</option>
+            <option value="Não">Não</option>
+          </select>
+        </div>
+
+        <div class="balao-item">
+          <span class="balao-item-label">3. Enviar como Solicitação</span>
+          <button type="button" class="btn gold sm" onclick="confirmarEnvioSolicitacao()">Enviar</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn sec sm" style="width:100%;" onclick="closeSolicBalao()">Voltar ao Cadastro</button>
+    </div>
+  </div>
+
+  <!-- CABEÇALHO FIXO -->
+  <header class="top-header">
+    <div class="brand-wrap">
+      <div class="brand-icon">+</div>
+      <div class="brand-texts">
+        <h1>Hospital de Mesa</h1>
+        <p>Aliança Médica • One State RP</p>
+      </div>
+    </div>
+    <div class="top-right-chips">
+      <div class="count-chip">Efetivo: <span id="topTotal">0</span></div>
+      <button type="button" id="crownActionBtn" class="crown-btn" onclick="onCrownClick()" title="Acesso de gestão por senha" aria-label="Acesso de gestão por senha">👑</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <!-- =================================================================== -->
+    <!-- 1. PÁGINA PRINCIPAL: CONSULTA ORGANIZADA POR SEÇÕES                -->
+    <!-- =================================================================== -->
+    <section id="sec-inicio" class="section-view active">
+      <div class="hero-panel">
+        <span class="hero-badge">Painel de Consulta • Hospital de Mesa</span>
+        <h2>Informações & Diretrizes da Corporação</h2>
+        <p>Tudo que é de consulta fica aqui, organizado por seções. Solicitações de ingresso, férias e desligamento ficam nas abas dedicadas.</p>
+
+        <div class="anchor-strip">
+          <a href="#cartilha-ilustrada" class="anchor-link gold">Cartilha Anti-Assédio</a>
+          <a href="#secao-siglas" class="anchor-link">Siglas</a>
+          <a href="#secao-turnos" class="anchor-link">Turnos & VTRs</a>
+          <a href="#secao-md" class="anchor-link">Código MD</a>
+        </div>
+      </div>
+
+      <!-- CARTILHA ANTI-ASSÉDIO ILUSTRADA EM DESTAQUE -->
+      <article id="cartilha-ilustrada" class="cartilha-box">
+        <svg class="cartilha-art" viewBox="0 0 800 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustração Cartilha Assédio Não é Roleplay">
+          <defs>
+            <linearGradient id="bgSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#071324"/>
+              <stop offset="62%" stop-color="#17375c"/>
+              <stop offset="100%" stop-color="#b45309"/>
+            </linearGradient>
+            <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fef08a" stop-opacity="0.55"/>
+              <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="800" height="280" fill="url(#bgSky)"/>
+          <circle cx="645" cy="70" r="68" fill="url(#sunGlow)"/>
+          <circle cx="645" cy="70" r="30" fill="#fde68a" opacity="0.32"/>
+
+          <rect x="85" y="122" width="42" height="68" rx="3" fill="#0f233c" opacity="0.75"/>
+          <rect x="134" y="106" width="54" height="84" rx="3" fill="#0c1d33" opacity="0.82"/>
+          <rect x="615" y="112" width="58" height="78" rx="3" fill="#0c1d33" opacity="0.82"/>
+          <rect x="680" y="128" width="40" height="62" rx="3" fill="#0f233c" opacity="0.75"/>
+
+          <path d="M58 190 Q55 126 38 88" stroke="#4a3525" stroke-width="5" fill="none"/>
+          <path d="M38 88 Q12 78 -2 95 M38 88 Q20 62 4 68 M38 88 Q55 58 77 68 M38 88 Q63 78 81 96" stroke="#16a34a" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M742 190 Q745 126 762 88" stroke="#4a3525" stroke-width="5" fill="none"/>
+          <path d="M762 88 Q735 78 721 95 M762 88 Q743 62 727 68 M762 88 Q779 58 801 68 M762 88 Q787 78 805 96" stroke="#16a34a" stroke-width="4" fill="none" stroke-linecap="round"/>
+
+          <rect y="190" width="800" height="90" fill="#0f172a"/>
+          <line x1="0" y1="190" x2="800" y2="190" stroke="#f59e0b" stroke-width="2.5"/>
+          <line x1="16" y1="226" x2="784" y2="226" stroke="#475569" stroke-width="2" stroke-dasharray="12 10"/>
+
+          <g transform="translate(120, 74)">
+            <circle cx="24" cy="18" r="11" fill="#f1c29b"/>
+            <rect x="13" y="6" width="22" height="7" rx="3" fill="#1e293b"/>
+            <rect x="12" y="30" width="24" height="40" rx="5" fill="#1d4ed8"/>
+            <rect x="14" y="70" width="9" height="30" rx="3" fill="#0f172a"/>
+            <rect x="25" y="70" width="9" height="30" rx="3" fill="#0f172a"/>
+            <text x="24" y="114" text-anchor="middle" fill="#93c5fd" font-size="13" font-weight="900">POLÍCIA</text>
+          </g>
+
+          <g transform="translate(205, 76)">
+            <circle cx="24" cy="18" r="11" fill="#e0ac84"/>
+            <path d="M12 15 Q24 5 36 15 Z" fill="#14532d"/>
+            <rect x="12" y="30" width="24" height="40" rx="5" fill="#15803d"/>
+            <rect x="14" y="70" width="9" height="28" rx="3" fill="#14532d"/>
+            <rect x="25" y="70" width="9" height="28" rx="3" fill="#14532d"/>
+            <text x="24" y="112" text-anchor="middle" fill="#86efac" font-size="13" font-weight="900">EXÉRCITO</text>
+          </g>
+
+          <g transform="translate(305, 68)">
+            <circle cx="22" cy="18" r="11" fill="#f5cba7"/>
+            <path d="M11 16 Q22 4 33 16 L36 33 L8 33 Z" fill="#3b2314"/>
+            <rect x="10" y="31" width="24" height="42" rx="5" fill="#ffffff"/>
+            <rect x="17" y="37" width="10" height="3" fill="#ef4444"/>
+            <rect x="20.5" y="33.5" width="3" height="10" fill="#ef4444"/>
+            <rect x="12" y="73" width="9" height="32" rx="3" fill="#1e293b"/>
+            <rect x="23" y="73" width="9" height="32" rx="3" fill="#1e293b"/>
+          </g>
+
+          <g transform="translate(405, 64)">
+            <circle cx="24" cy="18" r="12" fill="#e5b38c"/>
+            <path d="M12 15 Q24 4 36 15 Z" fill="#111827"/>
+            <rect x="10" y="31" width="28" height="46" rx="6" fill="#f8fafc"/>
+            <path d="M18 32 L24 48 L30 32" stroke="#0f172a" stroke-width="2.5" fill="none"/>
+            <rect x="13" y="77" width="9" height="32" rx="3" fill="#0f172a"/>
+            <rect x="26" y="77" width="9" height="32" rx="3" fill="#0f172a"/>
+          </g>
+
+          <g transform="translate(515, 70)">
+            <circle cx="22" cy="18" r="11" fill="#f1c29b"/>
+            <circle cx="22" cy="12" r="10" fill="#fde047"/>
+            <rect x="10" y="30" width="24" height="40" rx="5" fill="#ec4899"/>
+            <rect x="12" y="70" width="9" height="30" rx="3" fill="#1e293b"/>
+            <rect x="23" y="70" width="9" height="30" rx="3" fill="#1e293b"/>
+          </g>
+
+          <g transform="translate(14, 14)">
+            <rect width="176" height="46" rx="9" fill="#0f172a" stroke="#f59e0b" stroke-width="1.5"/>
+            <rect x="8" y="9" width="28" height="28" rx="6" fill="#f59e0b"/>
+            <text x="22" y="28" text-anchor="middle" fill="#0f172a" font-size="14" font-weight="900">OS</text>
+            <text x="44" y="22" fill="#f8fafc" font-size="13.5" font-weight="900">ONE STATE</text>
+            <text x="44" y="38" fill="#fbbf24" font-size="13.5" font-weight="800">— RP —</text>
+          </g>
+
+          <g transform="translate(592, 14)">
+            <rect width="194" height="46" rx="9" fill="#0f172a" stroke="#ef4444" stroke-width="1.5"/>
+            <rect x="10" y="11" width="24" height="24" rx="5" fill="#ef4444"/>
+            <rect x="20.5" y="14.5" width="3" height="17" fill="#fff"/>
+            <rect x="13.5" y="21.5" width="17" height="3" fill="#fff"/>
+            <text x="42" y="22" fill="#f8fafc" font-size="13.5" font-weight="900">HOSPITAL</text>
+            <text x="42" y="38" fill="#fca5a5" font-size="13.5" font-weight="900">DE MESA</text>
+          </g>
+
+          <rect x="55" y="200" width="690" height="68" rx="12" fill="rgba(11,15,23,0.95)" stroke="#f59e0b" stroke-width="1.5"/>
+          <text x="400" y="225" text-anchor="middle" fill="#f59e0b" font-size="13.5" font-weight="900" letter-spacing="0.8">CARTILHA DE CONSCIENTIZAÇÃO</text>
+          <text x="400" y="253" text-anchor="middle" fill="#fef3c7" font-size="21" font-weight="900">ASSÉDIO NÃO É ROLEPLAY!</text>
+        </svg>
+
+        <div class="cartilha-content">
+          <h2 class="cartilha-title">ASSÉDIO NÃO É ROLEPLAY!</h2>
+          <p class="cartilha-lead">Respeito, consentimento e segurança fazem parte de um RP de qualidade.</p>
+
+          <div class="scope-highlight">
+            <h3>Atenção: Assédio Acontece Dentro e Fora do RP</h3>
+            <svg class="scope-svg" viewBox="0 0 760 185" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustração Assédio Dentro e Fora do RP">
+              <rect width="760" height="185" fill="#0f172a"/>
+              <rect x="14" y="14" width="356" height="157" rx="12" fill="#162236" stroke="#ef4444" stroke-width="1.5"/>
+              <circle cx="48" cy="48" r="18" fill="rgba(239,68,68,0.2)" stroke="#ef4444"/>
+              <path d="M40 48 L56 48 M48 40 L48 56" stroke="#fca5a5" stroke-width="2.2" transform="rotate(45 48 48)"/>
+              <text x="76" y="44" fill="#fca5a5" font-size="15" font-weight="900">DENTRO DO RP</text>
+              <text x="76" y="66" fill="#f8fafc" font-size="13.5">Chat do jogo, voz, perseguição ou</text>
+              <text x="76" y="84" fill="#f8fafc" font-size="13.5">pressão durante o roleplay.</text>
+              <rect x="26" y="114" width="332" height="40" rx="8" fill="rgba(239,68,68,0.16)"/>
+              <text x="192" y="139" text-anchor="middle" fill="#fecaca" font-size="13.5" font-weight="800">Desculpa de "é só RP" não justifica assédio.</text>
+
+              <rect x="390" y="14" width="356" height="157" rx="12" fill="#1e192b" stroke="#f59e0b" stroke-width="1.5"/>
+              <circle cx="424" cy="48" r="18" fill="rgba(245,158,11,0.2)" stroke="#f59e0b"/>
+              <rect x="417" y="39" width="14" height="18" rx="2" fill="none" stroke="#fde68a" stroke-width="2"/>
+              <text x="452" y="44" fill="#fde68a" font-size="15" font-weight="900">FORA DO RP</text>
+              <text x="452" y="66" fill="#f8fafc" font-size="13.5">Mensagens privadas, Discord, insistência</text>
+              <text x="452" y="84" fill="#f8fafc" font-size="13.5">após recusa ou intimidação fora do jogo.</text>
+              <rect x="402" y="114" width="332" height="40" rx="8" fill="rgba(245,158,11,0.16)"/>
+              <text x="568" y="139" text-anchor="middle" fill="#fef3c7" font-size="13.5" font-weight="800">Guarde prints, áudios, horário e nomes.</text>
+            </svg>
+
+            <div class="scope-cols">
+              <div class="scope-box">
+                <strong>No RP (Chat, Voz e Interações)</strong>
+                <span>Insistir após um "não", perseguir no jogo, humilhar em público ou forçar cenas sem consentimento.</span>
+              </div>
+              <div class="scope-box">
+                <strong>Fora do RP (Mensagens e Contatos)</strong>
+                <span>Mensagens invasivas, cobranças/pressão fora do jogo, desrespeito ou perseguição em conversas externas.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mini-card">
+            <h3>O que é Assédio?</h3>
+            <p>É todo comportamento insistente, constrangedor, ofensivo ou abusivo que cause desconforto, humilhação, medo ou pressão, <strong>dentro ou fora do RP</strong>. Pode acontecer no chat, voz, mensagens ou interações.</p>
+          </div>
+
+          <div class="mini-card">
+            <h3>Consentimento</h3>
+            <ul>
+              <li>• O "não" deve ser respeitado imediatamente.</li>
+              <li>• Silêncio não é consentimento.</li>
+              <li>• Ninguém é obrigado a participar.</li>
+              <li>• O consentimento pode ser retirado a qualquer momento.</li>
+            </ul>
+          </div>
+
+          <div class="mini-card">
+            <h3>Principais Tipos de Assédio</h3>
+            <div class="tipos-stack">
+              <div class="tipo-row">
+                <div class="tipo-badge-svg">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2.2">
+                    <circle cx="10" cy="14" r="5"/><line x1="13.5" y1="10.5" x2="20" y2="4"/><polyline points="15 4 20 4 20 9"/>
+                  </svg>
+                </div>
+                <div>
+                  <strong>Sexual</strong>
+                  <span>Insinuações, convites insistentes e cenas íntimas sem consentimento.</span>
+                </div>
+              </div>
+
+              <div class="tipo-row">
+                <div class="tipo-badge-svg">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2.2">
+                    <circle cx="12" cy="12" r="10"/><line x1="8" y1="15" x2="16" y2="15"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>
+                  </svg>
+                </div>
+                <div>
+                  <strong>Moral</strong>
+                  <span>Humilhações, xingamentos e constrangimento público.</span>
+                </div>
+              </div>
+
+              <div class="tipo-row">
+                <div class="tipo-badge-svg">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2.2">
+                    <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="1" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="23"/>
+                  </svg>
+                </div>
+                <div>
+                  <strong>Perseguição</strong>
+                  <span>Seguir alguém, insistir em contato e não aceitar recusa.</span>
+                </div>
+              </div>
+
+              <div class="tipo-row">
+                <div class="tipo-badge-svg">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2.2">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                  </svg>
+                </div>
+                <div>
+                  <strong>Discriminatório</strong>
+                  <span>Ofensas por gênero, cor, origem, aparência ou religião.</span>
+                </div>
+              </div>
+
+              <div class="tipo-row">
+                <div class="tipo-badge-svg">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2.2">
+                    <path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/>
+                  </svg>
+                </div>
+                <div>
+                  <strong>Abuso de Autoridade</strong>
+                  <span>Usar cargo ou influência para intimidar ou constranger.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mini-card">
+            <h3>Comportamentos Proibidos</h3>
+            <ul>
+              <li>• Piadas sexuais indesejadas • Humilhar em público</li>
+              <li>• Insistir depois de um "não" • Ameaçar ou pressionar</li>
+              <li>• Mensagens invasivas • Perseguir no jogo</li>
+              <li>• Forçar romance ou cena íntima • Usar cargo/influência para constranger</li>
+            </ul>
+          </div>
+
+          <div class="mini-card">
+            <h3>Sofreu ou Presenciou? Como Denunciar</h3>
+            <ul>
+              <li><strong>Sofreu:</strong> afaste-se, não se sinta culpado(a), guarde provas (prints, vídeos, áudios, horário e nomes), procure a administração pelos canais oficiais e bloqueie se necessário.</li>
+              <li><strong>Presenciou:</strong> não normalize, não ria e não incentive, apoie a vítima, ajude a guardar provas e oriente a denunciar.</li>
+              <li><strong>Denuncie:</strong> pelo <strong>Discord oficial do One State RP</strong>, no canal de reclamações, conforme as orientações da administração.</li>
+            </ul>
+          </div>
+
+          <div class="cartilha-end">
+            <strong>TODO TIPO DE ASSÉDIO DEVE SER COMBATIDO!</strong>
+            <span>Sexual, moral, discriminatório, perseguição ou abuso de autoridade: nenhum é aceitável.</span>
+          </div>
+
+          <div class="assessoria-note">
+            <span><strong>+ HOSPITAL DE MESA</strong> • Respeito, segurança e bem-estar</span>
+            <span>Assessora da Direção: <strong>+ Larissa</strong></span>
+          </div>
+        </div>
+      </article>
+
+      <!-- SEÇÃO DE CONSULTA: SIGLAS -->
+      <div id="secao-siglas" class="card">
+        <h3>
+          <span>Siglas</span>
+          <span class="tag gold">CONSULTA</span>
+        </h3>
+        <ul class="list-box">
+          <li><span class="tag">1</span> Enfermeiro <strong>[ENF]</strong></li>
+          <li><span class="tag">2</span> Enfermeiro Clínico <strong>[ENF-CLI]</strong></li>
+          <li><span class="tag">3</span> Assistente Médico <strong>[ASS-MED]</strong></li>
+          <li><span class="tag">4</span> Médico Interno <strong>[MED-INT]</strong></li>
+          <li><span class="tag">5</span> Médico Residente <strong>[MED-RES]</strong></li>
+          <li><span class="tag">6</span> Clínico Geral <strong>[CLI-GER]</strong></li>
+          <li><span class="tag">7</span> Médico Especializado <strong>[MED-ESP]</strong></li>
+          <li><span class="tag">8</span> Plantonista <strong>[PLA]</strong></li>
+          <li><span class="tag">9</span> Médico Sub-Chefe <strong>[MED SUB CHEFE]</strong></li>
+          <li><span class="tag">10</span> Médico-Chefe <strong>[MÉDICO-CHEFE]</strong></li>
+        </ul>
+      </div>
+
+      <!-- SEÇÃO DE CONSULTA: TURNOS, VTRS & OPERAÇÃO -->
+      <div id="secao-turnos" class="card">
+        <h3>
+          <span>Turnos, VTRs & Operação</span>
+          <span class="tag blue">CONSULTA</span>
+        </h3>
+        <ul class="list-box">
+          <li><strong>Turnos:</strong> Manhã (08h–12h) | Tarde (14h–18h) | Noite (18h30–22h30) | Madrugada (23h–02h). Mínimo 1h por plantão (seg a sex).</li>
+          <li><strong>Formação Geral:</strong> Seg a sex às 21h (obrigatória para quem estiver online; ausência gera reprimida).</li>
+          <li><strong>Flobby (/flobby):</strong> Avisos urgentes internos (proibido conversas paralelas).</li>
+          <li><strong>Comando /n:</strong> Explicar situações fora do RP (Nárnia) e tirar dúvidas teóricas.</li>
+          <li><strong>Piso 02:</strong> Restrito para instruções, formações e reuniões particulares.</li>
+          <li><strong>Farm & Reanimação:</strong> Farm fora do estacionamento com pisca-alerta; reanimação no estacionamento exige supervisão ou jaleco [MED-INT]+.</li>
+          <li><strong>Velocidade:</strong> Até 50 km/h nos arredores do HP e até 100 km/h no centro (sirene ligada em chamado de reanimação permite ultrapassar).</li>
+          <li><strong>Drone & Emojis:</strong> Gravador de tela para suporte/provas; aperto de mão e abraço permitidos, dança e beijo proibidos no Piso 1.</li>
+        </ul>
+      </div>
+
+      <!-- SEÇÃO DE CONSULTA: CÓDIGO DISCIPLINAR (MD) -->
+      <div id="secao-md" class="card">
+        <h3>
+          <span>Código Disciplinar (MD)</span>
+          <span class="tag">CONSULTA</span>
+        </h3>
+        <ul class="list-box">
+          <li><span class="tag gold">Reprimida</span> <strong>MD1:</strong> Recusa em prestar assistência sem justificativa • <strong>MD8:</strong> Desrespeito a colegas ou civis • <strong>MD9:</strong> Desobediência à hierarquia.</li>
+          <li><span class="tag gold">Advertência</span> <strong>MD3:</strong> Descumprimento de regras do projeto • <strong>MD5:</strong> Atestado fora do hospital • <strong>MD6:</strong> Reanimação em área de risco • <strong>MD4/MD10:</strong> Uso indevido de VTR ou carro pessoal • <strong>MD11:</strong> Conduta inadequada de RP.</li>
+          <li><span class="tag">Desligamento</span> <strong>MD2:</strong> Uso de armas de fogo • <strong>MD7:</strong> Associação com gangues/crimes • <strong>MD12:</strong> Uso abusivo do taser • <strong>Faltas:</strong> 3 faltas não justificadas na semana = rebaixamento; reincidência = desligamento.</li>
+          <li><strong>Reanimação Proibida:</strong> Zonas de conflito/tiroteios, sedes de corporações (HP, DP, Base/EB) e sem autorização de terceiros vivos no local.</li>
+          <li><strong>Remédios em Facções:</strong> Proibido vender dentro de QGs; atenda do outro lado da rua, dentro da VTR trancada.</li>
+          <li><span class="tag green">RP16</span> <strong>Proteção aos membros:</strong> Crimes contra socorristas (90 min a 12h de ban).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 2. INGRESSO                                                         -->
+    <!-- =================================================================== -->
+    <section id="sec-ingresso" class="section-view">
+      <div class="section-heading">
+        <h2>Solicitação de Ingresso</h2>
+        <p>Responda às verificações iniciais para liberar o cadastro ou avalie pendências no modo gestão.</p>
+      </div>
+
+      <div class="card comando-card admin-only" id="solicitacoesCard">
+        <h3>
+          <span>Solicitações de Ingresso (<span id="solicitacoesCount">0</span>)</span>
+          <span class="tag gold">APROVAÇÃO NA COROA</span>
+        </h3>
+        <div id="listaSolicitacoes"></div>
+      </div>
+
+      <div class="card">
+        <h3>
+          <span>Cadastro de Solicitação</span>
+          <span class="tag">PREENCHER</span>
+        </h3>
+
+        <form id="formSolicitacao" onsubmit="handleSolicSubmit(event)">
+          <div class="req-box">
+            <div class="form-grid">
+              <div>
+                <label for="reqTemHC">Tem HC? *</label>
+                <select id="reqTemHC" onchange="avaliarRequisitosIngresso()">
+                  <option value="">Selecione...</option>
+                  <option value="Sim">Sim</option>
+                  <option value="Não">Não</option>
+                </select>
+              </div>
+              <div>
+                <label for="reqIdade">Tem que idade? (mínimo 16 anos) *</label>
+                <input type="number" id="reqIdade" placeholder="Ex: 16" min="1" max="99" step="1" oninput="avaliarRequisitosIngresso()" />
+              </div>
+            </div>
+            <div id="reqIngressoMsg" class="req-alert" style="display:none;"></div>
+          </div>
+
+          <div id="camposRestantesIngresso" class="restante-campos">
+            <div class="form-grid">
+              <div>
+                <label for="inNome">Nome *</label>
+                <input type="text" id="inNome" placeholder="Ex: Srr King" required />
+              </div>
+              <div>
+                <label for="inDiscord">@ do Discord *</label>
+                <input type="text" id="inDiscord" placeholder="Ex: @srrking_cg" required />
+              </div>
+              <div>
+                <label for="inPatente">Patente *</label>
+                <select id="inPatente"></select>
+              </div>
+              <div>
+                <label for="inTurno">Turno *</label>
+                <select id="inTurno"></select>
+              </div>
+            </div>
+            <button type="submit" class="btn" style="width:100%; margin-top:10px;">Finalizar Cadastro</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 3. MACROS (SIST HP INTEGRADO + CRIADOR ADMINISTRATIVO)            -->
+    <!-- =================================================================== -->
+    <section id="sec-macros" class="section-view">
+      <div class="section-heading">
+        <h2>SIST HP • Gerador de Macros</h2>
+        <p>Preencha sua ficha para gerar e copiar os comandos rapidamente. Novos campos adicionados pelo comando ficam disponíveis aqui para consulta.</p>
+      </div>
+
+      <!-- CRIADOR DE NOVAS MACROS (SOMENTE MODO ADMINISTRATIVO / COROA) -->
+      <div class="card comando-card admin-only" id="criarMacroCard">
+        <h3>
+          <span>➕ Adicionar Nova Macro</span>
+          <span class="tag gold">ADMINISTRAÇÃO</span>
+        </h3>
+
+        <div class="macro-hint-box">
+          Use <code>{CABECALHO}</code> para inserir automaticamente <code>[CARGO][TURNO] NOME</code> conforme a ficha preenchida abaixo.
+        </div>
+
+        <form id="formNovaMacro" onsubmit="handleCriarMacro(event)">
+          <div class="form-grid">
+            <div>
+              <label for="novaMacroTitulo">Título da Macro *</label>
+              <input type="text" id="novaMacroTitulo" placeholder="Ex: Aviso de Triagem" required />
+            </div>
+            <div>
+              <label for="novaMacroComando">Prefixo / Tipo *</label>
+              <select id="novaMacroComando">
+                <option value="/me">/me</option>
+                <option value="/flobby">/flobby</option>
+                <option value="/n">/n</option>
+                <option value="LIVRE">Texto Livre</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top:10px;">
+            <label for="novaMacroTexto">Conteúdo da Macro *</label>
+            <textarea id="novaMacroTexto" placeholder="Ex: {CABECALHO} - SOLICITANDO PASSAGEM LIVRE PARA ATENDIMENTO MÉDICO." required></textarea>
+          </div>
+
+          <button type="submit" class="btn green" style="width:100%; margin-top:10px;">+ Adicionar Macro ao Painel</button>
+        </form>
+      </div>
+
+      <!-- FORMULÁRIO DE DADOS DO PROFISSIONAL -->
+      <div class="card">
+        <h3>
+          <span>📋 Dados do Profissional</span>
+          <span class="tag">FICHA</span>
+        </h3>
+
+        <form id="macroDadosForm" onsubmit="return false;">
+          <div class="form-grid">
+            <div>
+              <label for="macroPatenteSelect">Patente / Cargo</label>
+              <select id="macroPatenteSelect" onchange="atualizarTudoMacros()">
+                <option value="ENF">1. Enfermeiro [ENF]</option>
+                <option value="ENF-CLI">2. Enfermeiro Clínico [ENF-CLI]</option>
+                <option value="ASS-MED">3. Assistente Médico [ASS-MED]</option>
+                <option value="MED-INT">4. Médico Interno [MED-INT]</option>
+                <option value="MED-RES">5. Médico Residente [MED-RES]</option>
+                <option value="CLI-GER">6. Clínico Geral [CLI-GER]</option>
+                <option value="MED-ESP">7. Médico Especializado [MED-ESP]</option>
+                <option value="PLA">8. Plantonista [PLA]</option>
+                <option value="MED SUB CHEFE">9. Médico Sub-Chefe [MED SUB CHEFE]</option>
+                <option value="MÉDICO-CHEFE">10. Médico-Chefe [MÉDICO-CHEFE]</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="macroNomeInput">Nome no RP (Opcional)</label>
+              <input type="text" id="macroNomeInput" placeholder="Ex: Srr King" oninput="atualizarTudoMacros()" />
+            </div>
+
+            <div>
+              <label for="macroTurnoSelect">Turno / Grupo</label>
+              <select id="macroTurnoSelect" onchange="atualizarTudoMacros()">
+                <option value="">Sem turno</option>
+                <option value="MANHÃ">Manhã</option>
+                <option value="TARDE">Tarde</option>
+                <option value="NOITE">Noite</option>
+                <option value="MADRUGADA">Madrugada</option>
+                <option value="GRUPO">Grupo / Sem turno fixo</option>
+              </select>
+            </div>
+
+            <div id="macroGrupoField" class="field hidden">
+              <label for="macroGrupoInput">Nome do Grupo / Equipe</label>
+              <input type="text" id="macroGrupoInput" placeholder="Ex: RESGATE, PLANTÃO ESPECIAL..." oninput="atualizarTudoMacros()" />
+            </div>
+          </div>
+
+          <label class="checkbox-inline-row">
+            <input type="checkbox" id="macroIncluirNomeCheck" checked onchange="atualizarTudoMacros()" />
+            <span>Incluir nome nas macros</span>
+          </label>
+
+          <div class="macro-actions-grid">
+            <button type="button" class="btn-copia-livre" onclick="copiarTodasAsMacros(this)">CÓPIA LIVRE</button>
+            <button type="button" class="btn-copia-discord" onclick="copiarTodasComCrases(this)" title="Copiar todas com crases (`) para Discord">
+              <svg viewBox="0 0 127.14 96.36" aria-hidden="true">
+                <path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/>
+              </svg>
+              <span>CÓPIA P/ DISCORD</span>
+            </button>
+          </div>
+
+          <button type="button" class="btn sec sm" style="width:100%; margin-top:8px;" onclick="limparNomeMacro()">Limpar Nome</button>
+        </form>
+      </div>
+
+      <!-- LISTA DE MACROS ORGANIZADA -->
+      <div class="card">
+        <h3>
+          <span>⚡ Painel de Macros (<span id="totalMacrosCount">0</span>)</span>
+          <span class="tag blue">CONSULTA & CÓPIA</span>
+        </h3>
+        <div id="macroContainer" class="hp-macro-list"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. EFETIVO                                                          -->
+    <!-- =================================================================== -->
+    <section id="sec-efetivo" class="section-view">
+      <div class="section-heading">
+        <h2>Efetivo & Escala</h2>
+        <p>ID aleatório de 4 algarismos, ▶ no card para editar com aval do comando, função na linha do nome e exportação PNG.</p>
+      </div>
+
+      <!-- ESPAÇO DE LOGS E HISTÓRICO NA ÁREA DE GESTÃO -->
+      <div class="card comando-card admin-only" id="logsGestaoCard">
+        <h3>
+          <span>Logs & Histórico (<span id="logsCount">0</span>)</span>
+          <div class="header-actions-group">
+            <button type="button" class="btn blue sm" onclick="exportarLogsPNG()">🖼️ Baixar PNG</button>
+            <button type="button" class="btn sec sm" onclick="copiarLogs()">📋 Copiar Logs</button>
+            <button type="button" class="btn sec sm" onclick="limparLogs()">Limpar Logs</button>
+          </div>
+        </h3>
+        <ul id="listaLogsGestao" class="logs-list"></ul>
+      </div>
+
+      <div class="card comando-card">
+        <h3>
+          <span>Comando Exclusivo</span>
+          <span class="tag gold">MÉDICO-CHEFE (1) & MED SUB CHEFE (3)</span>
+        </h3>
+        <div id="comandoExclusivoBox"></div>
+      </div>
+
+      <!-- PESQUISAR E FILTRAR RETRÁTIL -->
+      <div id="pesquisarFiltrarCard" class="card collapsible">
+        <button type="button" class="card-toggle-header" onclick="togglePesquisarFiltrar()" aria-expanded="false" aria-controls="pesquisarFiltrarBody">
+          <span>Pesquisar & Filtrar (<span id="filteredCount">0</span>)</span>
+          <span id="pesquisarToggleCaret" class="expand-caret">▼</span>
+        </button>
+
+        <div id="pesquisarFiltrarBody" class="collapsible-body">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+            <button type="button" class="btn sm" style="background:rgba(239,68,68,0.22); border:1px solid rgba(239,68,68,0.65); color:#fecaca;" onclick="filtrarSemInstrucoes()">
+              🔴 Sem Teórica e Prática
+            </button>
+            <button type="button" class="btn sec sm" onclick="limparFiltros()">Limpar Filtros</button>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label for="fltNome">Filtrar por Nome</label>
+              <input type="text" id="fltNome" placeholder="Ex: Srr King" oninput="onFiltroChange()" />
+            </div>
+            <div>
+              <label for="fltDiscord">Filtrar por @ Discord</label>
+              <input type="text" id="fltDiscord" placeholder="Ex: @srrking_cg" oninput="onFiltroChange()" />
+            </div>
+            <div>
+              <label for="fltPatente">Filtrar por Patente</label>
+              <select id="fltPatente" onchange="onFiltroChange()">
+                <option value="">Todas as patentes</option>
+              </select>
+            </div>
+            <div>
+              <label for="fltTurno">Filtrar por Turno</label>
+              <select id="fltTurno" onchange="onFiltroChange()">
+                <option value="">Todos os turnos</option>
+              </select>
+            </div>
+            <div>
+              <label for="fltFuncao">Filtrar por Função</label>
+              <select id="fltFuncao" onchange="onFiltroChange()">
+                <option value="">Todas as funções</option>
+                <option value="Médico">Médico</option>
+                <option value="Auxiliar">Auxiliar</option>
+                <option value="Sub Líder">Sub Líder</option>
+                <option value="Lider de Turno">Lider de Turno</option>
+                <option value="Recrutador">Recrutador</option>
+                <option value="Instrutor Teórico">Instrutor Teórico</option>
+                <option value="Instrutor Prático">Instrutor Prático</option>
+                <option value="SAMU">SAMU</option>
+                <option value="Alto Comando">Alto Comando (Sub Chefe & Médico Chefe)</option>
+              </select>
+            </div>
+            <div>
+              <label for="fltTeorica">Filtrar por Instrução Teórica</label>
+              <select id="fltTeorica" onchange="onFiltroChange()">
+                <option value="">Todas (Teórica)</option>
+                <option value="nao">🔴 Não fez Teórica</option>
+                <option value="sim">🟢 Fez Teórica</option>
+              </select>
+            </div>
+            <div>
+              <label for="fltPratica">Filtrar por Instrução Prática</label>
+              <select id="fltPratica" onchange="onFiltroChange()">
+                <option value="">Todas (Prática)</option>
+                <option value="nao">🔴 Não fez Prática</option>
+                <option value="sim">🟢 Fez Prática</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- CRIAR OU APAGAR TURNOS -->
+          <div class="req-box admin-only" style="margin-top:12px;">
+            <label for="novoTurnoInput">Criar ou Apagar Turno (Equipes / Serviços Específicos)</label>
+            <div class="inline-row" style="margin-bottom:8px;">
+              <input type="text" id="novoTurnoInput" placeholder="Nome do turno / equipe (ex: Resgate Aéreo)" style="flex:1; min-width:180px;" />
+              <button type="button" class="btn green sm" onclick="criarTurno()">+ Criar Turno</button>
+            </div>
+            <div id="gerenciarTurnosLista" class="mini-pill-list"></div>
+          </div>
+
+          <!-- RENOMEAR FUNÇÕES -->
+          <div class="req-box admin-only" style="margin-top:10px;">
+            <label for="funcaoBaseSelect">Renomear Funções no Turno</label>
+            <div class="inline-row">
+              <select id="funcaoBaseSelect" style="flex:1; min-width:150px;"></select>
+              <input type="text" id="novoNomeFuncaoInput" placeholder="Novo nome da função" style="flex:1; min-width:150px;" />
+              <button type="button" class="btn gold sm" onclick="renomearFuncao()">Renomear</button>
+            </div>
+          </div>
+
+          <div id="turnoHierarquiaBox" class="turno-painel" style="display:none;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>
+          <span>Lista do Efetivo</span>
+          <div class="header-actions-group">
+            <button type="button" class="btn blue sm" onclick="exportarFiltroPNG()">🖼️ Gerar PNG</button>
+            <button type="button" class="btn gold sm admin-only" onclick="copiarTodosFiltrados()">📋 Copiar Filtrados</button>
+          </div>
+        </h3>
+        <div id="listaMembros"></div>
+        <div id="paginacaoEfetivo" class="pagination-bar" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 5. FÉRIAS                                                           -->
+    <!-- =================================================================== -->
+    <section id="sec-ferias" class="section-view">
+      <div class="section-heading">
+        <h2>Férias</h2>
+        <p>Solicite férias informando ID, período (1D, 3D ou 7D) e motivo. Membros aprovados ficam listados aqui com contagem regressiva.</p>
+      </div>
+
+      <div class="card comando-card admin-only" id="solicitacoesFeriasCard">
+        <h3>
+          <span>Solicitações de Férias (<span id="solicitacoesFeriasCount">0</span>)</span>
+          <span class="tag gold">APROVAÇÃO NA COROA</span>
+        </h3>
+        <div id="listaSolicitacoesFerias"></div>
+      </div>
+
+      <div class="card">
+        <h3>
+          <span>Solicitar Férias</span>
+          <span class="tag blue">ID • 1D / 3D / 7D</span>
+        </h3>
+
+        <form id="formFerias" onsubmit="handleFeriasSubmit(event)">
+          <div class="form-grid">
+            <div>
+              <label for="feriasId">Seu ID (4 algarismos) *</label>
+              <input type="number" id="feriasId" placeholder="" min="1000" max="9999" step="1" required />
+            </div>
+            <div>
+              <label for="feriasDuracao">Duração das Férias *</label>
+              <select id="feriasDuracao" required>
+                <option value="1D">1D (1 Dia)</option>
+                <option value="3D">3D (3 Dias)</option>
+                <option value="7D">7D (7 Dias)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top:10px;">
+            <label for="feriasMotivo">Motivo das Férias *</label>
+            <textarea id="feriasMotivo" placeholder="Descreva o motivo das férias..." required></textarea>
+          </div>
+
+          <button type="submit" class="btn gold" style="width:100%; margin-top:10px;">Enviar Solicitação de Férias</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>
+          <span>Membros em Férias (<span id="emFeriasCount">0</span>)</span>
+          <span class="tag green">CONTADOR REGRESSIVO</span>
+        </h3>
+        <div id="listaEmFerias"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 6. DESLIGAMENTO                                                     -->
+    <!-- =================================================================== -->
+    <section id="sec-desligamento" class="section-view">
+      <div class="section-heading">
+        <h2>Desligamento</h2>
+        <p>Informe apenas seu ID e o motivo. Na área de gestão, os dados de quem solicitou aparecem automaticamente.</p>
+      </div>
+
+      <div class="card comando-card admin-only" id="desligamentosCard">
+        <h3>
+          <span>Solicitações de Desligamento (<span id="desligamentosCount">0</span>)</span>
+          <span class="tag">AVALIAÇÃO NA COROA</span>
+        </h3>
+        <div id="listaDesligamentos"></div>
+      </div>
+
+      <div class="card">
+        <h3>
+          <span>Solicitar Desligamento</span>
+          <span class="tag">ID & MOTIVO</span>
+        </h3>
+
+        <form id="formDesligamento" onsubmit="handleSaidaSubmit(event)">
+          <div class="form-grid">
+            <div>
+              <label for="outId">Seu ID (4 algarismos) *</label>
+              <input type="number" id="outId" placeholder="" min="1000" max="9999" step="1" required />
+            </div>
+          </div>
+
+          <div style="margin-top:10px;">
+            <label for="outMotivo">Motivo *</label>
+            <textarea id="outMotivo" placeholder="Informe o motivo do desligamento..." required></textarea>
+          </div>
+
+          <button type="submit" class="btn" style="width:100%; margin-top:10px;">Solicitação de Desligamento</button>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- RODAPÉ: INÍCIO - INGRESSO - PROVA - MACROS - EFETIVO - FÉRIAS - DESLIGAMENTO -->
+  <nav class="bottom-nav" aria-label="Barra Inferior">
+    <button type="button" class="b-nav-btn active" onclick="goSection('inicio', 0)">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span>Início</span>
+    </button>
+    <button type="button" class="b-nav-btn" onclick="goSection('ingresso', 1)">
+      <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+      <span>Ingresso</span>
+    </button>
+    <a href="https://provahp2.vercel.app/" target="_blank" rel="noopener noreferrer" class="b-nav-btn">
+      <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>Prova</span>
+    </a>
+    <button type="button" class="b-nav-btn" onclick="goSection('macros', 3)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M6.5 14v7M3 17.5h7"/></svg>
+      <span>Macros</span>
+    </button>
+    <button type="button" class="b-nav-btn" onclick="goSection('efetivo', 4)">
+      <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+      <span>Efetivo</span>
+    </button>
+    <button type="button" class="b-nav-btn" onclick="goSection('ferias', 5)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      <span>Férias</span>
+    </button>
+    <button type="button" class="b-nav-btn" onclick="goSection('desligamento', 6)">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      <span>Saída</span>
+    </button>
+  </nav>
+
+  <script>
+    /* ===================================================================== */
+    /* CONFIGURAÇÃO SUPABASE (APENAS DADOS PÚBLICOS DE CLIENTE)              */
+    /* ===================================================================== */
+    const SUPABASE_CONFIG = {
+      url: "https://wzpjhbltjlhqmhpekmum.supabase.co",
+      publishableKey: "sb_publishable_jrVZ2y_Y3REattfOEKNyhA_xBNIdkep",
+      jwksUrl: "https://wzpjhbltjlhqmhpekmum.supabase.co/auth/v1/.well-known/jwks.json",
+      table: "hp_hub_state",
+      rowId: "hospital_de_mesa_main"
+    };
+
+    const SENHA_GESTAO = "HPgest012";
+    const POR_PAGINA = 15;
+    const FUNCAO_PADRAO = "Médico";
+    const FUNCAO_ALTO_COMANDO = "Alto Comando";
+    const MAX_MEDICO_CHEFE = 1;
+    const MAX_MED_SUB_CHEFE = 3;
+
+    const PATENTES = [
+      { sigla: "ENF", nome: "Enfermeiro" },
+      { sigla: "ENF-CLI", nome: "Enfermeiro Clínico" },
+      { sigla: "ASS-MED", nome: "Assistente Médico" },
+      { sigla: "MED-INT", nome: "Médico Interno" },
+      { sigla: "MED-RES", nome: "Médico Residente" },
+      { sigla: "CLI-GER", nome: "Clínico Geral" },
+      { sigla: "MED-ESP", nome: "Médico Especializado" },
+      { sigla: "PLA", nome: "Plantonista" },
+      { sigla: "MED SUB CHEFE", nome: "Médico Sub-Chefe" },
+      { sigla: "MÉDICO-CHEFE", nome: "Médico-Chefe" }
+    ];
+
+    const TURNOS_PADRAO = ["Manhã", "Tarde", "Noite", "Madrugada"];
+    const FUNCOES_PADRAO = [
+      "Médico",
+      "Auxiliar",
+      "Sub Líder",
+      "Lider de Turno",
+      "Recrutador",
+      "Instrutor Teórico",
+      "Instrutor Prático",
+      "SAMU",
+      "Alto Comando"
+    ];
+
+    const MACROS_PADRAO = [
+      {
+        id: "apresentacao",
+        titulo: "Apresentação e Respeito",
+        tipo: "/me",
+        classe: "me-card",
+        custom: false,
+        gerar: (cabecalho) => `/me ${cabecalho} - APRESENTANDO-ME AO SERVIÇO HOSPITALAR. MEU MÁXIMO RESPEITO SR(A)!! TKS!!`
+      },
+      {
+        id: "ini_plantao",
+        titulo: "Iniciar Plantão",
+        tipo: "/flobby",
+        classe: "flobby-tipo",
+        custom: false,
+        gerar: (cabecalho) => `/flobby ${cabecalho} INICIANDO PLANTÃO!`
+      },
+      {
+        id: "reanimacao",
+        titulo: "Iniciar Reanimação",
+        tipo: "/me",
+        classe: "me-card",
+        custom: false,
+        gerar: () => `/me INICIANDO REANIMAÇÃO.`
+      },
+      {
+        id: "estavel",
+        titulo: "Paciente Estabilizado",
+        tipo: "/me",
+        classe: "me-card",
+        custom: false,
+        gerar: () => `/me SUA CONDIÇÃO ESTÁ ESTÁVEL. TKS`
+      },
+      {
+        id: "retirada",
+        titulo: "Aviso de Retirada",
+        tipo: "/me",
+        classe: "me-card",
+        custom: false,
+        gerar: () => `/me SE O (A) SENHOR (A) NÃO PRECISAR DE ATENDIMENTO MÉDICO, IREI PEDIR GENTILMENTE PARA QUE SE RETIRE. CASO CONTRÁRIO, TOMAREI AS MEDIDAS NECESSÁRIAS!!`
+      },
+      {
+        id: "fim_plantao",
+        titulo: "Finalizar Plantão",
+        tipo: "/flobby",
+        classe: "flobby-tipo",
+        custom: false,
+        gerar: (cabecalho) => `/flobby ${cabecalho} FINALIZANDO PLANTÃO!`
+      },
+      {
+        id: "encerramento_ausencia",
+        titulo: "Encerramento e Ausência",
+        tipo: "/me",
+        classe: "me-card",
+        custom: false,
+        gerar: (cabecalho) => `/me ${cabecalho} - ENCERRANDO MEU EXPEDIENTE NO SERVIÇO HOSPITALAR E ME AUSENTANDO POR UM TEMPO INDETERMINADO, BOM TRABALHO PRA VOCÊS.`
+      }
+    ];
+
+    function normalizarPatente(sigla) {
+      const s = (sigla || "").trim().toUpperCase();
+      if (
+        s === "MED SUB CHEFE" ||
+        s === "MED-SUB-CHEFE" ||
+        s === "MÉDICO SUB CHEFE" ||
+        s === "MEDICO SUB CHEFE" ||
+        s === "SUB CHEFE" ||
+        s === "SUB-CHEFE" ||
+        s === "MED-CHEF-SUB"
+      ) {
+        return "MED SUB CHEFE";
+      }
+      if (s === "MÉDICO-CHEFE" || s === "MEDICO-CHEFE" || s === "MED-CHEFE") {
+        return "MÉDICO-CHEFE";
+      }
+      return s || "ENF";
+    }
+
+    function isComandoAltoEscalao(m) {
+      const p = normalizarPatente(typeof m === "string" ? m : m.sigla);
+      return p === "MÉDICO-CHEFE" || p === "MED SUB CHEFE";
+    }
+
+    function normalizarFuncao(funcao, siglaOpcional) {
+      if (siglaOpcional && isComandoAltoEscalao(siglaOpcional)) {
+        return FUNCAO_ALTO_COMANDO;
+      }
+      const f = (funcao || "").trim();
+      if (!f || f.toLowerCase() === "efetivo") return FUNCAO_PADRAO;
+      const lower = f.toLowerCase();
+      if (lower === "alto comando") return FUNCAO_ALTO_COMANDO;
+      if (lower === "líder" || lower === "lider" || lower === "líder de turno" || lower === "lider de turno") {
+        return "Lider de Turno";
+      }
+      if (lower === "sub-líder" || lower === "sub lider" || lower === "sub-lider" || lower === "sub líder") {
+        return "Sub Líder";
+      }
+      if (lower === "auxiliar") return "Auxiliar";
+      if (lower === "médico" || lower === "medico") return "Médico";
+      if (lower === "recrutador") return "Recrutador";
+      if (lower === "instrutor teórico" || lower === "instrutor teorico") return "Instrutor Teórico";
+      if (lower === "instrutor prático" || lower === "instrutor pratico") return "Instrutor Prático";
+      if (lower === "samu") return "SAMU";
+      return f;
+    }
+
+    function contarCargoAltoComando(patenteSigla, ignorarMembroId) {
+      const patNorm = normalizarPatente(patenteSigla);
+      return membros.filter(m => {
+        if (ignorarMembroId !== undefined && ignorarMembroId !== null && Number(m.id) === Number(ignorarMembroId)) {
+          return false;
+        }
+        return normalizarPatente(m.sigla) === patNorm;
+      }).length;
+    }
+
+    function validarLimiteAltoComando(novaPatenteSigla, ignorarMembroId) {
+      const patNorm = normalizarPatente(novaPatenteSigla);
+      if (patNorm === "MÉDICO-CHEFE") {
+        const atual = contarCargoAltoComando("MÉDICO-CHEFE", ignorarMembroId);
+        if (atual >= MAX_MEDICO_CHEFE) {
+          return `Limite atingido: só é permitido ${MAX_MEDICO_CHEFE} MÉDICO-CHEFE no Alto Comando.`;
+        }
+      }
+      if (patNorm === "MED SUB CHEFE") {
+        const atual = contarCargoAltoComando("MED SUB CHEFE", ignorarMembroId);
+        if (atual >= MAX_MED_SUB_CHEFE) {
+          return `Limite atingido: só são permitidos ${MAX_MED_SUB_CHEFE} MED SUB CHEFE no Alto Comando.`;
+        }
+      }
+      return null;
+    }
+
+    function indicePatente(sigla) {
+      return PATENTES.findIndex(p => p.sigla === normalizarPatente(sigla));
+    }
+
+    const DISCORD_ICON_SVG = `<svg viewBox="0 0 127.14 96.36" aria-hidden="true"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/></svg>`;
+
+    const INICIAIS = [
+      { id: 1001, sigla: "ENF", nome: "Srr King", discord: "@srrking_cg", turno: "Noite", funcao: "Médico", avalAtualizacao: false, instrucaoTeorica: true, instrucaoPratica: true },
+      { id: 1002, sigla: "MÉDICO-CHEFE", nome: "Dr. Shaun Murphy", discord: "@dr.shaun_murphy_os", turno: "", funcao: "Alto Comando", avalAtualizacao: false, instrucaoTeorica: true, instrucaoPratica: true },
+      { id: 1003, sigla: "MED SUB CHEFE", nome: "Dra. Nandinha", discord: "@nanda_th9", turno: "", funcao: "Alto Comando", avalAtualizacao: false, instrucaoTeorica: true, instrucaoPratica: true },
+      { id: 1004, sigla: "MED SUB CHEFE", nome: "Ramiro Patel", discord: "@ramiropatel", turno: "", funcao: "Alto Comando", avalAtualizacao: false, instrucaoTeorica: true, instrucaoPratica: true }
+    ];
+
+    function isIdQuatroDigitos(n) {
+      return Number.isInteger(n) && n >= 1000 && n <= 9999;
+    }
+
+    function gerarIdQuatroDigitosUnico(usadosSet) {
+      const usados = usadosSet instanceof Set ? usadosSet : new Set();
+      for (let i = 0; i < 500; i++) {
+        const rnd = Math.floor(1000 + Math.random() * 9000);
+        if (!usados.has(rnd)) return rnd;
+      }
+      const disponiveis = [];
+      for (let n = 1000; n <= 9999; n++) {
+        if (!usados.has(n)) disponiveis.push(n);
+      }
+      if (!disponiveis.length) return 1000;
+      return disponiveis[Math.floor(Math.random() * disponiveis.length)];
+    }
+
+    function normalizarAt(dc) {
+      const limpo = (dc || "").trim();
+      if (!limpo) return "@sem_dc";
+      return limpo.startsWith("@") ? limpo : "@" + limpo;
+    }
+
+    function normalizarListaMembros(raw) {
+      const lista = Array.isArray(raw) && raw.length ? raw : INICIAIS;
+      const usados = new Set();
+      let chefesCount = 0;
+      let subsCount = 0;
+
+      return lista.map((m, idx) => {
+        let numId = Number(m.id);
+        if (!isIdQuatroDigitos(numId) || usados.has(numId)) {
+          numId = gerarIdQuatroDigitosUnico(usados);
+        }
+        usados.add(numId);
+
+        let pat = normalizarPatente(m.sigla);
+        if (pat === "MÉDICO-CHEFE") {
+          if (chefesCount >= MAX_MEDICO_CHEFE) pat = "PLA";
+          else chefesCount++;
+        } else if (pat === "MED SUB CHEFE") {
+          if (subsCount >= MAX_MED_SUB_CHEFE) pat = "PLA";
+          else subsCount++;
+        }
+
+        const ehAltoComando = isComandoAltoEscalao(pat);
+        return {
+          id: numId,
+          sigla: pat,
+          nome: (m.nome || `Membro ${idx + 1}`).trim(),
+          discord: normalizarAt(m.discord),
+          turno: ehAltoComando ? "" : (m.turno || "Noite"),
+          funcao: ehAltoComando ? FUNCAO_ALTO_COMANDO : normalizarFuncao(m.funcao, pat),
+          avalAtualizacao: Boolean(m.avalAtualizacao),
+          instrucaoTeorica: m.instrucaoTeorica === undefined ? false : Boolean(m.instrucaoTeorica),
+          instrucaoPratica: m.instrucaoPratica === undefined ? false : Boolean(m.instrucaoPratica)
+        };
+      });
+    }
+
+    function aplicarComandoAtualizado(lista) {
+      const mapaComando = {
+        1002: { sigla: "MÉDICO-CHEFE", nome: "Dr. Shaun Murphy", discord: "@dr.shaun_murphy_os", turno: "", funcao: "Alto Comando" },
+        1003: { sigla: "MED SUB CHEFE", nome: "Dra. Nandinha", discord: "@nanda_th9", turno: "", funcao: "Alto Comando" },
+        1004: { sigla: "MED SUB CHEFE", nome: "Ramiro Patel", discord: "@ramiropatel", turno: "", funcao: "Alto Comando" }
+      };
+
+      const atualizada = lista.map(m => {
+        if (mapaComando[m.id]) {
+          return { ...m, ...mapaComando[m.id] };
+        }
+        return { ...m, funcao: normalizarFuncao(m.funcao, m.sigla) };
+      });
+
+      const idsPresentes = new Set(atualizada.map(m => Number(m.id)));
+      [1002, 1003, 1004].forEach(idCmd => {
+        if (!idsPresentes.has(idCmd)) {
+          const base = INICIAIS.find(x => x.id === idCmd);
+          if (base) atualizada.push({ ...base });
+        }
+      });
+
+      let chefes = 0;
+      let subs = 0;
+
+      return atualizada.map(m => {
+        const p = normalizarPatente(m.sigla);
+        if (p === "MÉDICO-CHEFE") {
+          chefes++;
+          if (chefes > MAX_MEDICO_CHEFE) {
+            const funcCorrigida = normalizarFuncao(m.funcao) === FUNCAO_ALTO_COMANDO ? FUNCAO_PADRAO : normalizarFuncao(m.funcao);
+            return { ...m, sigla: "PLA", turno: m.turno || "Noite", funcao: funcCorrigida };
+          }
+          return { ...m, sigla: p, turno: "", funcao: FUNCAO_ALTO_COMANDO };
+        }
+        if (p === "MED SUB CHEFE") {
+          subs++;
+          if (subs > MAX_MED_SUB_CHEFE) {
+            const funcCorrigida = normalizarFuncao(m.funcao) === FUNCAO_ALTO_COMANDO ? FUNCAO_PADRAO : normalizarFuncao(m.funcao);
+            return { ...m, sigla: "PLA", turno: m.turno || "Noite", funcao: funcCorrigida };
+          }
+          return { ...m, sigla: p, turno: "", funcao: FUNCAO_ALTO_COMANDO };
+        }
+        return m;
+      });
+    }
+
+    let membros = aplicarComandoAtualizado(
+      normalizarListaMembros(JSON.parse(localStorage.getItem("hp_membros_unificado_v1")))
+    );
+    localStorage.setItem("hp_membros_unificado_v1", JSON.stringify(membros));
+
+    let solicitacoes = JSON.parse(localStorage.getItem("hp_solicitacoes_v1")) || [];
+    let desligamentos = JSON.parse(localStorage.getItem("hp_desligamentos_v1")) || [];
+    let solicitacoesFerias = JSON.parse(localStorage.getItem("hp_solicitacoes_ferias_v1")) || [];
+    let membrosEmFerias = JSON.parse(localStorage.getItem("hp_membros_em_ferias_v1")) || [];
+    let logsGestao = JSON.parse(localStorage.getItem("hp_logs_gestao_v1")) || [];
+    let macrosCustom = JSON.parse(localStorage.getItem("hp_macros_custom_v1"));
+    if (!Array.isArray(macrosCustom)) {
+      macrosCustom = [];
+    }
+
+    let turnos = JSON.parse(localStorage.getItem("hp_turnos_v1"));
+    if (!Array.isArray(turnos) || !turnos.length) {
+      turnos = [...TURNOS_PADRAO];
+    }
+    let funcoes = JSON.parse(localStorage.getItem("hp_funcoes_v1"));
+    if (!Array.isArray(funcoes) || !funcoes.length) {
+      funcoes = [...FUNCOES_PADRAO];
+    } else {
+      funcoes = funcoes.map(f => normalizarFuncao(f));
+      FUNCOES_PADRAO.forEach(fp => {
+        if (!funcoes.includes(fp)) {
+          funcoes.push(fp);
+        }
+      });
+    }
+
+    let rascunhoSolic = null;
+    let expandidos = new Set();
+    let editoresAbertos = new Set();
+    let adminLiberado = false;
+    let paginaAtual = 1;
+    let filtroAberto = false;
+    let _syncCloudTimer = null;
+
+    function getSnapshotEstado() {
+      return {
+        membros,
+        solicitacoes,
+        desligamentos,
+        solicitacoesFerias,
+        membrosEmFerias,
+        logsGestao,
+        macrosCustom,
+        turnos,
+        funcoes
+      };
+    }
+
+    async function salvarEstadoNuvemImediato() {
+      if (!SUPABASE_CONFIG.url || !SUPABASE_CONFIG.publishableKey) return;
+      try {
+        const endpoint = `${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?on_conflict=id`;
+        await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_CONFIG.publishableKey,
+            "Authorization": `Bearer ${SUPABASE_CONFIG.publishableKey}`,
+            "Prefer": "resolution=merge-duplicates,return=minimal"
+          },
+          body: JSON.stringify([{
+            id: SUPABASE_CONFIG.rowId,
+            payload: getSnapshotEstado(),
+            updated_at: new Date().toISOString()
+          }])
+        });
+      } catch (_) {
+        // Fallback silencioso para localStorage em caso de rede indisponível
+      }
+    }
+
+    function agendarSincronizacaoNuvem() {
+      clearTimeout(_syncCloudTimer);
+      _syncCloudTimer = setTimeout(salvarEstadoNuvemImediato, 350);
+    }
+
+    async function carregarEstadoNuvem() {
+      if (!SUPABASE_CONFIG.url || !SUPABASE_CONFIG.publishableKey) return;
+      try {
+        const endpoint = `${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?id=eq.${encodeURIComponent(SUPABASE_CONFIG.rowId)}&select=payload`;
+        const resp = await fetch(endpoint, {
+          headers: {
+            "apikey": SUPABASE_CONFIG.publishableKey,
+            "Authorization": `Bearer ${SUPABASE_CONFIG.publishableKey}`
+          }
+        });
+        if (!resp.ok) return;
+        const rows = await resp.json();
+        const remote = rows && rows[0] && rows[0].payload;
+        if (!remote || typeof remote !== "object") return;
+
+        if (Array.isArray(remote.membros) && remote.membros.length) {
+          membros = aplicarComandoAtualizado(normalizarListaMembros(remote.membros));
+          localStorage.setItem("hp_membros_unificado_v1", JSON.stringify(membros));
+        }
+        if (Array.isArray(remote.solicitacoes)) {
+          solicitacoes = remote.solicitacoes;
+          localStorage.setItem("hp_solicitacoes_v1", JSON.stringify(solicitacoes));
+        }
+        if (Array.isArray(remote.desligamentos)) {
+          desligamentos = remote.desligamentos;
+          localStorage.setItem("hp_desligamentos_v1", JSON.stringify(desligamentos));
+        }
+        if (Array.isArray(remote.solicitacoesFerias)) {
+          solicitacoesFerias = remote.solicitacoesFerias;
+          localStorage.setItem("hp_solicitacoes_ferias_v1", JSON.stringify(solicitacoesFerias));
+        }
+        if (Array.isArray(remote.membrosEmFerias)) {
+          membrosEmFerias = remote.membrosEmFerias;
+          localStorage.setItem("hp_membros_em_ferias_v1", JSON.stringify(membrosEmFerias));
+        }
+        if (Array.isArray(remote.logsGestao)) {
+          logsGestao = remote.logsGestao;
+          localStorage.setItem("hp_logs_gestao_v1", JSON.stringify(logsGestao));
+        }
+        if (Array.isArray(remote.macrosCustom)) {
+          macrosCustom = remote.macrosCustom;
+          localStorage.setItem("hp_macros_custom_v1", JSON.stringify(macrosCustom));
+        }
+        if (Array.isArray(remote.turnos) && remote.turnos.length) {
+          turnos = remote.turnos;
+          localStorage.setItem("hp_turnos_v1", JSON.stringify(turnos));
+        }
+        if (Array.isArray(remote.funcoes) && remote.funcoes.length) {
+          funcoes = remote.funcoes.map(f => normalizarFuncao(f));
+          FUNCOES_PADRAO.forEach(fp => {
+            if (!funcoes.includes(fp)) {
+              funcoes.push(fp);
+            }
+          });
+          localStorage.setItem("hp_funcoes_v1", JSON.stringify(funcoes));
+        }
+
+        refreshTurnosSelects();
+        refreshFuncoesSelects();
+        atualizarTudoMacros();
+        syncAdminState();
+      } catch (_) {
+        // Mantém dados locais sem interromper o uso
+      }
+    }
+
+    /* ===================================================================== */
+    /* SIST HP MACROS + ADIÇÃO ADMINISTRATIVA DE NOVOS CAMPOS               */
+    /* ===================================================================== */
+    function resolverMarcadorTurnoMacro(turno, grupo) {
+      const turnoLimpo = (turno || "").trim().toUpperCase();
+      if (!turnoLimpo) return "";
+      if (turnoLimpo === "GRUPO") {
+        const grupoLimpo = (grupo || "").trim().toUpperCase();
+        return grupoLimpo ? `[${grupoLimpo}]` : "";
+      }
+      return `[${turnoLimpo}]`;
+    }
+
+    function formatarCabecalhoMacro(sigla, nome, usarNome, turno, grupo) {
+      const marcadorTurno = resolverMarcadorTurnoMacro(turno, grupo);
+      const cargoTurno = `[${normalizarPatente(sigla)}]${marcadorTurno}`;
+      const partes = [cargoTurno];
+      const nomeLimpo = (nome || "").trim().toUpperCase();
+      if (usarNome && nomeLimpo) {
+        partes.push(nomeLimpo);
+      }
+      return partes.join(" ");
+    }
+
+    function getTodasMacrosDefinidas() {
+      const customFormatadas = (Array.isArray(macrosCustom) ? macrosCustom : []).map(m => ({
+        id: m.id,
+        titulo: m.titulo,
+        tipo: m.tipo || "/me",
+        classe: "custom-tipo",
+        custom: true,
+        gerar: (cabecalho) => {
+          let base = (m.template || "").trim();
+          base = base.replace(/\{CABECALHO\}/gi, cabecalho);
+          if (m.tipo && m.tipo !== "LIVRE") {
+            const prefixo = m.tipo.trim();
+            if (!base.toLowerCase().startsWith(prefixo.toLowerCase())) {
+              base = `${prefixo} ${base}`.trim();
+            }
+          }
+          return base;
+        }
+      }));
+
+      return [...MACROS_PADRAO, ...customFormatadas];
+    }
+
+    function obterListaMacrosGeradas() {
+      const pat = document.getElementById("macroPatenteSelect")?.value || "ENF";
+      const nome = document.getElementById("macroNomeInput")?.value || "";
+      const usarNome = Boolean(document.getElementById("macroIncluirNomeCheck")?.checked);
+      const turno = document.getElementById("macroTurnoSelect")?.value || "";
+      const grupo = document.getElementById("macroGrupoInput")?.value || "";
+
+      const cabecalho = formatarCabecalhoMacro(pat, nome, usarNome, turno, grupo);
+      return getTodasMacrosDefinidas().map(item => ({
+        meta: item,
+        texto: item.gerar(cabecalho)
+      }));
+    }
+
+    function sincronizarCampoGrupoMacro() {
+      const turnoEl = document.getElementById("macroTurnoSelect");
+      const grupoFieldEl = document.getElementById("macroGrupoField");
+      if (!turnoEl || !grupoFieldEl) return;
+      grupoFieldEl.classList.toggle("hidden", turnoEl.value !== "GRUPO");
+    }
+
+    function carregarDadosMacroSalvos() {
+      const raw = JSON.parse(localStorage.getItem("sist_hp_dados") || "{}");
+      const patEl = document.getElementById("macroPatenteSelect");
+      const nomeEl = document.getElementById("macroNomeInput");
+      const incEl = document.getElementById("macroIncluirNomeCheck");
+      const turnoEl = document.getElementById("macroTurnoSelect");
+      const grupoEl = document.getElementById("macroGrupoInput");
+
+      if (raw.patente && patEl) patEl.value = normalizarPatente(raw.patente);
+      if (typeof raw.nome === "string" && nomeEl) nomeEl.value = raw.nome;
+      if (incEl) {
+        if (typeof raw.incluirNome === "boolean") incEl.checked = raw.incluirNome;
+        else if (typeof raw.incluirDados === "boolean") incEl.checked = raw.incluirDados;
+      }
+      if (typeof raw.turno === "string" && turnoEl) turnoEl.value = raw.turno;
+      if (typeof raw.grupo === "string" && grupoEl) grupoEl.value = raw.grupo;
+      sincronizarCampoGrupoMacro();
+    }
+
+    function salvarDadosMacro() {
+      const patEl = document.getElementById("macroPatenteSelect");
+      const nomeEl = document.getElementById("macroNomeInput");
+      const incEl = document.getElementById("macroIncluirNomeCheck");
+      const turnoEl = document.getElementById("macroTurnoSelect");
+      const grupoEl = document.getElementById("macroGrupoInput");
+      if (!patEl || !nomeEl || !incEl || !turnoEl || !grupoEl) return;
+
+      localStorage.setItem("sist_hp_dados", JSON.stringify({
+        patente: patEl.value,
+        nome: nomeEl.value,
+        incluirNome: incEl.checked,
+        turno: turnoEl.value,
+        grupo: grupoEl.value
+      }));
+    }
+
+    function limparNomeMacro() {
+      const nomeEl = document.getElementById("macroNomeInput");
+      if (nomeEl) nomeEl.value = "";
+      atualizarTudoMacros();
+    }
+
+    function salvarMacrosCustom() {
+      localStorage.setItem("hp_macros_custom_v1", JSON.stringify(macrosCustom));
+      atualizarTudoMacros();
+      agendarSincronizacaoNuvem();
+    }
+
+    function handleCriarMacro(e) {
+      e.preventDefault();
+      if (!adminLiberado) {
+        showToast("Ative o acesso administrativo (👑) para adicionar macros.");
+        return;
+      }
+
+      const tituloInput = document.getElementById("novaMacroTitulo");
+      const tipoSelect = document.getElementById("novaMacroComando");
+      const textoTextarea = document.getElementById("novaMacroTexto");
+
+      const titulo = (tituloInput?.value || "").trim();
+      const tipo = tipoSelect?.value || "/me";
+      const template = (textoTextarea?.value || "").trim();
+
+      if (!titulo || !template) {
+        showToast("Preencha o título e o conteúdo da macro.");
+        return;
+      }
+
+      macrosCustom.push({
+        id: "custom_" + Date.now(),
+        titulo,
+        tipo,
+        template
+      });
+
+      tituloInput.value = "";
+      textoTextarea.value = "";
+      registrarLog(`Nova macro "${titulo}" adicionada ao painel`, null, "info-edit");
+      salvarMacrosCustom();
+      showToast(`Macro "${titulo}" adicionada para consulta!`);
+    }
+
+    function excluirMacroCustom(id) {
+      if (!adminLiberado) return;
+      const alvo = macrosCustom.find(m => m.id === id);
+      macrosCustom = macrosCustom.filter(m => m.id !== id);
+      if (alvo) {
+        registrarLog(`Macro "${alvo.titulo}" removida do painel`, null, "jaleco-down");
+      }
+      salvarMacrosCustom();
+      showToast("Macro removida!");
+    }
+
+    function atualizarTudoMacros() {
+      sincronizarCampoGrupoMacro();
+      salvarDadosMacro();
+
+      const container = document.getElementById("macroContainer");
+      const countEl = document.getElementById("totalMacrosCount");
+      if (!container) return;
+
+      const geradas = obterListaMacrosGeradas();
+      if (countEl) countEl.textContent = geradas.length;
+
+      container.innerHTML = geradas.map((entry, idx) => {
+        const { meta, texto } = entry;
+        const domId = `hp-macro-texto-${idx}`;
+        const delBtn = meta.custom && adminLiberado
+          ? `<button type="button" class="btn sm" style="padding:3px 8px; font-size:10.5px;" onclick="excluirMacroCustom('${meta.id}')">Excluir</button>`
+          : "";
+
+        return `
+          <div class="hp-macro-card ${meta.classe}">
+            <div class="hp-macro-top">
+              <span class="hp-macro-title">${idx + 1}. ${meta.titulo}</span>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="tag ${meta.custom ? "gold" : "blue"}">${meta.tipo}</span>
+                ${delBtn}
+              </div>
+            </div>
+            <div class="hp-macro-code" id="${domId}">${texto}</div>
+            <button type="button" class="btn-copy-macro" onclick="copiarMacroItem('${domId}', this)">COPIAR MACRO</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function dispararFeedbackBotaoMacro(btn, mensagemToast) {
+      if (!btn) {
+        showToast(mensagemToast || "Copiado!");
+        return;
+      }
+      const origHtml = btn.innerHTML;
+      btn.innerHTML = "COPIADO ✓";
+      btn.classList.add("copied");
+      showToast(mensagemToast || "Copiado!");
+
+      setTimeout(() => {
+        btn.innerHTML = origHtml;
+        btn.classList.remove("copied");
+      }, 1500);
+    }
+
+    function copiarMacroItem(elementId, btn) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const texto = el.innerText;
+      navigator.clipboard.writeText(texto).then(() => {
+        dispararFeedbackBotaoMacro(btn, "Macro copiada!");
+      });
+    }
+
+    function copiarTodasAsMacros(btn) {
+      const textoUnido = obterListaMacrosGeradas().map(x => x.texto).join("\n");
+      navigator.clipboard.writeText(textoUnido).then(() => {
+        dispararFeedbackBotaoMacro(btn, "Todas as macros copiadas!");
+      });
+    }
+
+    function copiarTodasComCrases(btn) {
+      const comCrases = obterListaMacrosGeradas()
+        .map(x => "`" + x.texto + "`")
+        .join("\n");
+      navigator.clipboard.writeText(comCrases).then(() => {
+        dispararFeedbackBotaoMacro(btn, "Copiado com crases para Discord!");
+      });
+    }
+
+    function proximoIdUnico() {
+      const usados = new Set([
+        ...membros.map(m => Number(m.id)),
+        ...solicitacoes.map(s => Number(s.id)),
+        ...membrosEmFerias.map(f => Number(f.id))
+      ]);
+      return gerarIdQuatroDigitosUnico(usados);
+    }
+
+    function salvarTurnos() {
+      localStorage.setItem("hp_turnos_v1", JSON.stringify(turnos));
+      refreshTurnosSelects();
+      renderGerenciarTurnos();
+      agendarSincronizacaoNuvem();
+    }
+
+    function salvarFuncoes() {
+      localStorage.setItem("hp_funcoes_v1", JSON.stringify(funcoes));
+      refreshFuncoesSelects();
+      renderMembros();
+      agendarSincronizacaoNuvem();
+    }
+
+    function criarTurno() {
+      if (!adminLiberado) return;
+      const input = document.getElementById("novoTurnoInput");
+      const nomeTurno = (input?.value || "").trim();
+      if (!nomeTurno) {
+        showToast("Digite o nome do turno.");
+        return;
+      }
+      if (turnos.some(t => t.toLowerCase() === nomeTurno.toLowerCase())) {
+        showToast("Esse turno já existe.");
+        return;
+      }
+      turnos.push(nomeTurno);
+      input.value = "";
+      registrarLog(`Turno "${nomeTurno}" criado`, null, "info-edit");
+      salvarTurnos();
+      showToast(`Turno "${nomeTurno}" criado!`);
+    }
+
+    function apagarTurno(nomeTurno) {
+      if (!adminLiberado) return;
+      if (turnos.length <= 1) {
+        showToast("Mantenha pelo menos 1 turno ativo.");
+        return;
+      }
+      const substituto = turnos.find(t => t !== nomeTurno) || "Noite";
+      turnos = turnos.filter(t => t !== nomeTurno);
+      membros.forEach(m => {
+        if (!isComandoAltoEscalao(m) && m.turno === nomeTurno) {
+          m.turno = substituto;
+        }
+      });
+      localStorage.setItem("hp_membros_unificado_v1", JSON.stringify(membros));
+      registrarLog(`Turno "${nomeTurno}" apagado`, null, "jaleco-down");
+      salvarTurnos();
+      renderMembros();
+      showToast(`Turno "${nomeTurno}" apagado!`);
+    }
+
+    function renderGerenciarTurnos() {
+      const box = document.getElementById("gerenciarTurnosLista");
+      if (!box) return;
+      box.innerHTML = turnos.map(t => `
+        <span class="mini-pill">
+          <strong>${t}</strong>
+          ${turnos.length > 1 ? `<button type="button" class="btn sm" style="padding:2px 7px; font-size:10.5px;" onclick="apagarTurno('${t.replace(/'/g, "\\'")}')">Apagar</button>` : ""}
+        </span>
+      `).join("");
+    }
+
+    function refreshTurnosSelects() {
+      const inTurno = document.getElementById("inTurno");
+      const fltTurno = document.getElementById("fltTurno");
+      const atualIn = inTurno?.value || turnos[0] || "Noite";
+      const atualFlt = fltTurno?.value || "";
+
+      if (inTurno) {
+        inTurno.innerHTML = turnos.map(t => `<option value="${t}" ${t === atualIn ? "selected" : ""}>${t}</option>`).join("");
+      }
+      if (fltTurno) {
+        fltTurno.innerHTML = `<option value="">Todos os turnos</option>` +
+          turnos.map(t => `<option value="${t}" ${t === atualFlt ? "selected" : ""}>${t}</option>`).join("");
+      }
+    }
+
+    function opcoesFuncaoHTML(funcaoAtual, siglaMembro) {
+      const atualNorm = normalizarFuncao(funcaoAtual, siglaMembro);
+      const lista = funcoes.includes(atualNorm) ? funcoes : [atualNorm, ...funcoes];
+      return lista.map(f => `<option value="${f}" ${f === atualNorm ? "selected" : ""}>${f}</option>`).join("");
+    }
+
+    function refreshFuncoesSelects() {
+      const sel = document.getElementById("funcaoBaseSelect");
+      const fltFunc = document.getElementById("fltFuncao");
+
+      if (sel) {
+        const atual = sel.value || funcoes[0];
+        sel.innerHTML = funcoes.map((f, idx) => `<option value="${idx}" ${String(idx) === String(atual) ? "selected" : ""}>${f}</option>`).join("");
+      }
+
+      if (fltFunc) {
+        const atualFlt = fltFunc.value || "";
+        const extras = funcoes.filter(f => !FUNCOES_PADRAO.includes(f));
+        fltFunc.innerHTML = `
+          <option value="">Todas as funções</option>
+          <option value="Médico" ${atualFlt === "Médico" ? "selected" : ""}>Médico</option>
+          <option value="Auxiliar" ${atualFlt === "Auxiliar" ? "selected" : ""}>Auxiliar</option>
+          <option value="Sub Líder" ${atualFlt === "Sub Líder" ? "selected" : ""}>Sub Líder</option>
+          <option value="Lider de Turno" ${atualFlt === "Lider de Turno" ? "selected" : ""}>Lider de Turno</option>
+          <option value="Recrutador" ${atualFlt === "Recrutador" ? "selected" : ""}>Recrutador</option>
+          <option value="Instrutor Teórico" ${atualFlt === "Instrutor Teórico" ? "selected" : ""}>Instrutor Teórico</option>
+          <option value="Instrutor Prático" ${atualFlt === "Instrutor Prático" ? "selected" : ""}>Instrutor Prático</option>
+          <option value="SAMU" ${atualFlt === "SAMU" ? "selected" : ""}>SAMU</option>
+          <option value="Alto Comando" ${atualFlt === "Alto Comando" ? "selected" : ""}>Alto Comando (Sub Chefe & Médico Chefe)</option>
+          ${extras.map(f => `<option value="${f}" ${atualFlt === f ? "selected" : ""}>${f}</option>`).join("")}
+        `;
+      }
+    }
+
+    function renomearFuncao() {
+      if (!adminLiberado) return;
+      const sel = document.getElementById("funcaoBaseSelect");
+      const input = document.getElementById("novoNomeFuncaoInput");
+      const idx = Number(sel?.value);
+      const novoNome = (input?.value || "").trim();
+
+      if (Number.isNaN(idx) || !funcoes[idx]) {
+        showToast("Selecione uma função.");
+        return;
+      }
+      if (!novoNome) {
+        showToast("Digite o novo nome da função.");
+        return;
+      }
+
+      const antigoNome = funcoes[idx];
+      if (antigoNome === novoNome) {
+        showToast("Informe um nome diferente.");
+        return;
+      }
+
+      funcoes[idx] = novoNome;
+      membros.forEach(m => {
+        if (normalizarFuncao(m.funcao, m.sigla) === antigoNome) {
+          m.funcao = novoNome;
+        }
+      });
+      localStorage.setItem("hp_membros_unificado_v1", JSON.stringify(membros));
+      input.value = "";
+      registrarLog(`Função "${antigoNome}" renomeada para "${novoNome}"`, null, "info-edit");
+      salvarFuncoes();
+      showToast(`Função renomeada para "${novoNome}"!`);
+    }
+
+    function togglePesquisarFiltrar() {
+      filtroAberto = !filtroAberto;
+      const card = document.getElementById("pesquisarFiltrarCard");
+      const btn = card?.querySelector(".card-toggle-header");
+      const caret = document.getElementById("pesquisarToggleCaret");
+      if (card) card.classList.toggle("open", filtroAberto);
+      if (btn) btn.setAttribute("aria-expanded", String(filtroAberto));
+      if (caret) caret.textContent = filtroAberto ? "▲" : "▼";
+    }
+
+    /* LOGS E HISTÓRICO */
+    function salvarLogs() {
+      localStorage.setItem("hp_logs_gestao_v1", JSON.stringify(logsGestao));
+      renderLogs();
+      agendarSincronizacaoNuvem();
+    }
+
+    function registrarLog(mensagem, membroId, tipo) {
+      const agora = new Date().toLocaleString("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      logsGestao.unshift({
+        id: Date.now() + Math.random(),
+        texto: mensagem,
+        membroId: membroId || null,
+        tipo: tipo || "padrao",
+        dataHora: agora
+      });
+      if (logsGestao.length > 200) {
+        logsGestao = logsGestao.slice(0, 200);
+      }
+      salvarLogs();
+    }
+
+    function limparLogs() {
+      if (!adminLiberado) return;
+      logsGestao = [];
+      salvarLogs();
+      showToast("Histórico de logs limpo!");
+    }
+
+    function copiarLogs() {
+      if (!logsGestao.length) {
+        showToast("Nenhum log para copiar.");
+        return;
+      }
+      const txt = logsGestao
+        .map(l => `[${l.dataHora}]${l.membroId ? ` [ID #${l.membroId}]` : ""} ${l.texto}`)
+        .join("\n");
+      copiarTexto(txt, "Logs copiados!");
+    }
+
+    function quebrarLinhasCanvas(ctx, texto, maxLargura) {
+      const palavras = String(texto || "").split(" ");
+      const linhas = [];
+      let linhaAtual = "";
+
+      palavras.forEach(palavra => {
+        const teste = linhaAtual ? `${linhaAtual} ${palavra}` : palavra;
+        if (ctx.measureText(teste).width > maxLargura && linhaAtual) {
+          linhas.push(linhaAtual);
+          linhaAtual = palavra;
+        } else {
+          linhaAtual = teste;
+        }
+      });
+
+      if (linhaAtual) linhas.push(linhaAtual);
+      return linhas.length ? linhas : [""];
+    }
+
+    function exportarLogsPNG() {
+      if (!logsGestao.length) {
+        showToast("Nenhum log para baixar em PNG.");
+        return;
+      }
+
+      const agora = new Date().toLocaleString("pt-BR");
+      const largura = 940;
+      const topoAltura = 122;
+      const rodapeAltura = 44;
+
+      const tempCanvas = document.createElement("canvas");
+      const tempCtx = tempCanvas.getContext("2d");
+      tempCtx.font = "700 13.5px sans-serif";
+
+      const itensLayout = logsGestao.map(l => {
+        const prefixo = `[${l.dataHora}]${l.membroId ? ` [ID #${l.membroId}]` : ""} `;
+        const linhasTexto = quebrarLinhasCanvas(tempCtx, prefixo + l.texto, largura - 96);
+        const alturaBloco = Math.max(42, (linhasTexto.length * 20) + 18);
+        return { log: l, linhasTexto, alturaBloco };
+      });
+
+      const alturaTotal = topoAltura + itensLayout.reduce((acc, item) => acc + item.alturaBloco + 6, 0) + rodapeAltura;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = largura;
+      canvas.height = alturaTotal;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#080c14";
+      ctx.fillRect(0, 0, largura, alturaTotal);
+
+      ctx.fillStyle = "#111827";
+      ctx.fillRect(20, 18, largura - 40, topoAltura - 28);
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(20, 18, largura - 40, topoAltura - 28);
+
+      ctx.fillStyle = "#fef3c7";
+      ctx.font = "900 21px sans-serif";
+      ctx.fillText("HOSPITAL DE MESA • LOGS & HISTÓRICO DE GESTÃO", 38, 50);
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "700 13.5px sans-serif";
+      ctx.fillText(`Total de registros: ${logsGestao.length}  |  Gerado em: ${agora}`, 38, 82);
+
+      let yAtual = topoAltura;
+      itensLayout.forEach((item, index) => {
+        const corBorda =
+          item.log.tipo === "jaleco-up" ? "#22c55e" :
+          item.log.tipo === "jaleco-down" ? "#ef4444" :
+          item.log.tipo === "info-edit" ? "#38bdf8" : "#f59e0b";
+
+        ctx.fillStyle = index % 2 === 0 ? "#131c2e" : "#0f172a";
+        ctx.fillRect(20, yAtual, largura - 40, item.alturaBloco);
+
+        ctx.strokeStyle = "#2a3a58";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(20, yAtual, largura - 40, item.alturaBloco);
+
+        ctx.fillStyle = corBorda;
+        ctx.fillRect(20, yAtual, 5, item.alturaBloco);
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "700 13.5px sans-serif";
+        item.linhasTexto.forEach((linha, idxLinha) => {
+          ctx.fillText(linha, 38, yAtual + 23 + (idxLinha * 20));
+        });
+
+        yAtual += item.alturaBloco + 6;
+      });
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "700 12px sans-serif";
+      ctx.fillText("Aliança Médica • One State RP", 38, alturaTotal - 16);
+
+      const link = document.createElement("a");
+      const dataSlug = new Date().toISOString().slice(0, 10);
+      link.download = `logs-hospital-de-mesa-${dataSlug}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showToast("PNG dos logs baixado!");
+    }
+
+    function renderLogs() {
+      const countEl = document.getElementById("logsCount");
+      const listEl = document.getElementById("listaLogsGestao");
+      if (!countEl || !listEl) return;
+
+      countEl.textContent = logsGestao.length;
+      if (!logsGestao.length) {
+        listEl.innerHTML = `<li class="log-entry"><span class="log-main" style="color:var(--muted);">Nenhuma alteração registrada ainda.</span></li>`;
+        return;
+      }
+
+      listEl.innerHTML = logsGestao.map(l => `
+        <li class="log-entry ${l.tipo || "padrao"}">
+          <span class="log-main">${l.texto}</span>
+          <div class="log-meta">
+            <span>${l.dataHora}</span>
+            ${l.membroId ? `<span class="id-chip">ID #${l.membroId}</span>` : ""}
+          </div>
+        </li>
+      `).join("");
+    }
+
+    function syncAdminState() {
+      document.body.classList.toggle("admin-unlocked", adminLiberado);
+      const btn = document.getElementById("crownActionBtn");
+      if (btn) {
+        btn.classList.toggle("unlocked", adminLiberado);
+        btn.innerHTML = adminLiberado ? "👑 Sair" : "👑";
+        btn.title = adminLiberado ? "Bloquear modo de gestão" : "Abrir senha de gestão";
+      }
+      renderSolicitacoes();
+      renderSolicitacoesFerias();
+      renderEmFerias();
+      renderDesligamentos();
+      renderLogs();
+      renderGerenciarTurnos();
+      atualizarTudoMacros();
+      renderMembros();
+    }
+
+    function onCrownClick() {
+      if (adminLiberado) {
+        adminLiberado = false;
+        syncAdminState();
+        showToast("Modo consulta ativado!");
+        return;
+      }
+      document.getElementById("crownModalErr").textContent = "";
+      document.getElementById("crownPasswordInput").value = "";
+      document.getElementById("crownModal").classList.add("open");
+      setTimeout(() => document.getElementById("crownPasswordInput").focus(), 40);
+    }
+
+    function closeCrownModal() {
+      document.getElementById("crownModal").classList.remove("open");
+      document.getElementById("crownModalErr").textContent = "";
+    }
+
+    function handleCrownPasswordSubmit(e) {
+      e.preventDefault();
+      const digitada = document.getElementById("crownPasswordInput").value;
+      if (digitada === SENHA_GESTAO) {
+        adminLiberado = true;
+        closeCrownModal();
+        syncAdminState();
+        showToast("Acesso de gestão liberado!");
+      } else {
+        document.getElementById("crownModalErr").textContent = "Senha incorreta.";
+      }
+    }
+
+    /* ABRIR EDIÇÃO INSERINDO O ID (4 ALGARISMOS) DADO PELO COMANDO */
+    function openIdEdicaoModal(idPredefinido) {
+      document.getElementById("idEdicaoErr").textContent = "";
+      document.getElementById("inputIdEdicao").value = isIdQuatroDigitos(Number(idPredefinido)) ? String(idPredefinido) : "";
+      document.getElementById("idEdicaoModal").classList.add("open");
+      setTimeout(() => document.getElementById("inputIdEdicao").focus(), 40);
+    }
+
+    function closeIdEdicaoModal() {
+      document.getElementById("idEdicaoModal").classList.remove("open");
+      document.getElementById("idEdicaoErr").textContent = "";
+    }
+
+    function handleAbrirEdicaoPorId(e) {
+      e.preventDefault();
+      const idNum = Number(document.getElementById("inputIdEdicao").value);
+      const errEl = document.getElementById("idEdicaoErr");
+
+      if (!isIdQuatroDigitos(idNum)) {
+        errEl.textContent = "Digite um ID de 4 algarismos (1000 a 9999).";
+        return;
+      }
+
+      const membro = membros.find(m => Number(m.id) === idNum);
+      if (!membro) {
+        errEl.textContent = `ID #${idNum} não encontrado.`;
+        return;
+      }
+
+      if (!adminLiberado && !membro.avalAtualizacao) {
+        errEl.textContent = `ID #${idNum} ainda não recebeu o aval do comando.`;
+        return;
+      }
+
+      expandidos.add(membro.id);
+      editoresAbertos.add(membro.id);
+      closeIdEdicaoModal();
+      renderMembros();
+      showToast(`Edição aberta para ${membro.nome} (ID #${membro.id}).`);
+    }
+
+    function formatarLinha(m) {
+      const pat = normalizarPatente(m.sigla);
+      if (isComandoAltoEscalao(pat)) {
+        return `${pat} ${m.nome} ${normalizarAt(m.discord)}`;
+      }
+      return `${pat} ${m.nome} ${normalizarAt(m.discord)} ${m.turno}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2400);
+    }
+
+    function copiarTexto(texto, aviso) {
+      navigator.clipboard.writeText(texto).then(() => {
+        showToast(aviso || "Copiado!");
+      });
+    }
+
+    function toggleExpand(id) {
+      if (expandidos.has(id)) {
+        expandidos.delete(id);
+      } else {
+        expandidos.add(id);
+      }
+      renderMembros();
+    }
+
+    /* ALTERNAR INSTRUÇÃO TEÓRICA / PRÁTICA (SOMENTE COROA) */
+    function alternarInstrucaoMembro(id, tipo) {
+      if (!adminLiberado) return;
+      const m = membros.find(x => x.id === id);
+      if (!m) return;
+
+      if (tipo === "teorica") {
+        m.instrucaoTeorica = !Boolean(m.instrucaoTeorica);
+        registrarLog(
+          `${m.nome}: Instrução Teórica marcada como ${m.instrucaoTeorica ? "FEITA (Verde)" : "NÃO FEITA (Vermelho)"}`,
+          m.id,
+          m.instrucaoTeorica ? "jaleco-up" : "jaleco-down"
+        );
+        showToast(`Teórica de ${m.nome}: ${m.instrucaoTeorica ? "Feita" : "Não feita"}`);
+      } else if (tipo === "pratica") {
+        m.instrucaoPratica = !Boolean(m.instrucaoPratica);
+        registrarLog(
+          `${m.nome}: Instrução Prática marcada como ${m.instrucaoPratica ? "FEITA (Verde)" : "NÃO FEITA (Vermelho)"}`,
+          m.id,
+          m.instrucaoPratica ? "jaleco-up" : "jaleco-down"
+        );
+        showToast(`Prática de ${m.nome}: ${m.instrucaoPratica ? "Feita" : "Não feita"}`);
+      }
+
+      salvarMembros();
+    }
+
+    function alternarAvalAtualizacao(id) {
+      if (!adminLiberado) return;
+      const m = membros.find(x => x.id === id);
+      if (!m) return;
+      m.avalAtualizacao = !m.avalAtualizacao;
+      if (!m.avalAtualizacao) {
+        editoresAbertos.delete(id);
+      }
+      registrarLog(
+        m.avalAtualizacao
+          ? `${m.nome} recebeu aval para editar informações`
+          : `Aval de edição removido de ${m.nome}`,
+        m.id,
+        "info-edit"
+      );
+      salvarMembros();
+      showToast(
+        m.avalAtualizacao
+          ? `Aval dado para ${m.nome} • ID #${m.id}`
+          : `Aval removido de ${m.nome} • ID #${m.id}`
+      );
+    }
+
+    function salvarEdicaoMembro(id) {
+      const m = membros.find(x => x.id === id);
+      if (!m) return;
+
+      if (!adminLiberado && !m.avalAtualizacao) {
+        showToast("Peça o aval e o ID ao comando.");
+        return;
+      }
+
+      const nomeInput = document.getElementById(`edit-nome-${id}`);
+      const dcInput = document.getElementById(`edit-dc-${id}`);
+      const patSelect = document.getElementById(`edit-pat-${id}`);
+      const turnoSelect = document.getElementById(`edit-turno-${id}`);
+      const funcSelect = document.getElementById(`edit-func-${id}`);
+
+      const novoNome = (nomeInput?.value || "").trim();
+      if (!novoNome) {
+        showToast("Informe o nome.");
+        return;
+      }
+
+      const nomeAntigo = m.nome;
+      const dcAntigo = normalizarAt(m.discord);
+      const patAntiga = normalizarPatente(m.sigla);
+      const turnoAntigo = m.turno;
+      const funcAntiga = normalizarFuncao(m.funcao, patAntiga);
+
+      const novoDc = normalizarAt(dcInput?.value || m.discord);
+      const novaPat = normalizarPatente(patSelect?.value || m.sigla);
+
+      if (novaPat !== patAntiga) {
+        const erroLimite = validarLimiteAltoComando(novaPat, m.id);
+        if (erroLimite) {
+          showToast(erroLimite);
+          return;
+        }
+      }
+
+      const novoTurno = isComandoAltoEscalao(novaPat) ? "" : (turnoSelect?.value || m.turno || turnos[0] || "Noite");
+      const novaFunc = isComandoAltoEscalao(novaPat)
+        ? FUNCAO_ALTO_COMANDO
+        : (adminLiberado && funcSelect ? normalizarFuncao(funcSelect.value, novaPat) : funcAntiga);
+
+      const mudouNome = novoNome !== nomeAntigo;
+      const mudouDc = novoDc !== dcAntigo;
+      const mudouPat = novaPat !== patAntiga;
+      const mudouTurno = !isComandoAltoEscalao(novaPat) && novoTurno !== turnoAntigo;
+      const mudouFunc = adminLiberado && novaFunc !== funcAntiga;
+
+      m.nome = novoNome;
+      m.discord = novoDc;
+      m.sigla = novaPat;
+      m.turno = novoTurno;
+      m.funcao = novaFunc;
+
+      if (!adminLiberado) {
+        m.avalAtualizacao = false;
+      }
+
+      editoresAbertos.delete(id);
+
+      if (mudouNome) {
+        registrarLog(`${nomeAntigo} mudou de nome para ${novoNome}`, m.id, "info-edit");
+      }
+      if (mudouDc) {
+        registrarLog(`${m.nome} mudou o discord (${dcAntigo} → ${novoDc})`, m.id, "info-edit");
+      }
+      if (mudouPat) {
+        const idxAnt = indicePatente(patAntiga);
+        const idxNov = indicePatente(novaPat);
+        if (idxNov > idxAnt) {
+          registrarLog(`${m.nome} subiu jaleco (${patAntiga} → ${novaPat})`, m.id, "jaleco-up");
+        } else {
+          registrarLog(`${m.nome} desceu jaleco (${patAntiga} → ${novaPat})`, m.id, "jaleco-down");
+        }
+      }
+      if (mudouTurno) {
+        registrarLog(`${m.nome} mudou de plantão (${turnoAntigo} → ${novoTurno})`, m.id, "padrao");
+      }
+      if (mudouFunc) {
+        registrarLog(`${m.nome} recebeu função "${novaFunc}" pela gestão (antes: ${funcAntiga})`, m.id, "padrao");
+      }
+      if (!mudouNome && !mudouDc && !mudouPat && !mudouTurno && !mudouFunc) {
+        registrarLog(`${m.nome} editou info`, m.id, "info-edit");
+      }
+
+      salvarMembros();
+      showToast("Informações salvas e campo recolhido!");
+    }
+
+    function initSelects() {
+      const inPat = document.getElementById("inPatente");
+      const fltPat = document.getElementById("fltPatente");
+
+      const patOptions = PATENTES.map(p =>
+        `<option value="${p.sigla}">${p.sigla} — ${p.nome}</option>`
+      ).join("");
+
+      inPat.innerHTML = patOptions;
+
+      fltPat.innerHTML = `<option value="">Todas as patentes</option>` +
+        PATENTES.map(p => `<option value="${p.sigla}">${p.sigla} (${p.nome})</option>`).join("");
+
+      refreshTurnosSelects();
+      refreshFuncoesSelects();
+    }
+
+    function goSection(secId, navIndex) {
+      document.querySelectorAll(".section-view").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll(".bottom-nav .b-nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("sec-" + secId).classList.add("active");
+      const navBtns = document.querySelectorAll(".bottom-nav .b-nav-btn");
+      if (typeof navIndex === "number" && navBtns[navIndex]) {
+        navBtns[navIndex].classList.add("active");
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function salvarMembros() {
+      localStorage.setItem("hp_membros_unificado_v1", JSON.stringify(membros));
+      renderMembros();
+      agendarSincronizacaoNuvem();
+    }
+
+    function salvarSolicitacoes() {
+      localStorage.setItem("hp_solicitacoes_v1", JSON.stringify(solicitacoes));
+      renderSolicitacoes();
+      agendarSincronizacaoNuvem();
+    }
+
+    function salvarDesligamentos() {
+      localStorage.setItem("hp_desligamentos_v1", JSON.stringify(desligamentos));
+      renderDesligamentos();
+      agendarSincronizacaoNuvem();
+    }
+
+    function salvarSolicitacoesFerias() {
+      localStorage.setItem("hp_solicitacoes_ferias_v1", JSON.stringify(solicitacoesFerias));
+      renderSolicitacoesFerias();
+      agendarSincronizacaoNuvem();
+    }
+
+    function salvarEmFerias() {
+      localStorage.setItem("hp_membros_em_ferias_v1", JSON.stringify(membrosEmFerias));
+      renderEmFerias();
+      agendarSincronizacaoNuvem();
+    }
+
+    function buscarDuplicidade(nome, discord) {
+      const nLower = (nome || "").toLowerCase().trim();
+      const dLower = normalizarAt(discord).toLowerCase();
+      const todos = [...membros, ...solicitacoes, ...membrosEmFerias];
+      return todos.find(item =>
+        item.nome.toLowerCase().trim() === nLower ||
+        normalizarAt(item.discord).toLowerCase() === dLower
+      );
+    }
+
+    /* INGRESSO: TEM HC? + IDADE >= 16 */
+    function avaliarRequisitosIngresso() {
+      const temHC = document.getElementById("reqTemHC").value;
+      const idadeRaw = document.getElementById("reqIdade").value;
+      const idade = idadeRaw === "" ? null : Number(idadeRaw);
+      const msgEl = document.getElementById("reqIngressoMsg");
+      const restEl = document.getElementById("camposRestantesIngresso");
+
+      if (!temHC && idade === null) {
+        msgEl.style.display = "none";
+        restEl.classList.remove("unlocked");
+        return false;
+      }
+
+      if (temHC === "Não") {
+        msgEl.style.display = "block";
+        msgEl.textContent = "Ingresso liberado apenas para quem possui HC (Tem HC? = Sim).";
+        restEl.classList.remove("unlocked");
+        return false;
+      }
+
+      if (temHC === "Sim" && idade !== null && idade < 16) {
+        msgEl.style.display = "block";
+        msgEl.textContent = "Idade mínima para liberar o cadastro é 16 anos.";
+        restEl.classList.remove("unlocked");
+        return false;
+      }
+
+      if (temHC === "Sim" && idade !== null && idade >= 16) {
+        msgEl.style.display = "none";
+        restEl.classList.add("unlocked");
+        return true;
+      }
+
+      msgEl.style.display = "none";
+      restEl.classList.remove("unlocked");
+      return false;
+    }
+
+    function handleSolicSubmit(e) {
+      e.preventDefault();
+      if (!avaliarRequisitosIngresso()) {
+        showToast("Responda 'Tem HC? = Sim' e idade a partir de 16 anos.");
+        return;
+      }
+
+      const nome = document.getElementById("inNome").value.trim();
+      const discord = normalizarAt(document.getElementById("inDiscord").value);
+      const temHC = document.getElementById("reqTemHC").value;
+      const idade = Number(document.getElementById("reqIdade").value);
+      const patEscolhida = normalizarPatente(document.getElementById("inPatente").value);
+
+      rascunhoSolic = {
+        id: proximoIdUnico(),
+        sigla: patEscolhida,
+        nome,
+        discord,
+        turno: document.getElementById("inTurno").value,
+        funcao: isComandoAltoEscalao(patEscolhida) ? FUNCAO_ALTO_COMANDO : FUNCAO_PADRAO,
+        temHC,
+        idade,
+        avalAtualizacao: false
+      };
+
+      const dup = buscarDuplicidade(nome, discord);
+      const dupEl = document.getElementById("balaoDuplicidade");
+      dupEl.textContent = dup
+        ? `Atenção: já existe registro com "${dup.nome}" ou "${normalizarAt(dup.discord)}".`
+        : "";
+
+      document.getElementById("balaoResumo").textContent =
+        `${rascunhoSolic.sigla} ${rascunhoSolic.nome} • ${rascunhoSolic.discord} • ${rascunhoSolic.turno} (${idade} anos)`;
+      document.getElementById("balaoTeorica").value = "Sim";
+      document.getElementById("balaoPratica").value = "Sim";
+      document.getElementById("solicBalaoModal").classList.add("open");
+    }
+
+    function closeSolicBalao() {
+      document.getElementById("solicBalaoModal").classList.remove("open");
+    }
+
+    function confirmarEnvioSolicitacao() {
+      if (!rascunhoSolic) return;
+      solicitacoes.unshift({
+        ...rascunhoSolic,
+        funcao: isComandoAltoEscalao(rascunhoSolic.sigla) ? FUNCAO_ALTO_COMANDO : FUNCAO_PADRAO,
+        instrucaoTeorica: document.getElementById("balaoTeorica").value,
+        instrucaoPratica: document.getElementById("balaoPratica").value
+      });
+      rascunhoSolic = null;
+      document.getElementById("formSolicitacao").reset();
+      avaliarRequisitosIngresso();
+      closeSolicBalao();
+      salvarSolicitacoes();
+      showToast("Solicitação de ingresso enviada!");
+    }
+
+    function atualizarCampoSolicitacao(id, campo, valor) {
+      if (!adminLiberado) return;
+      const s = solicitacoes.find(item => item.id === id);
+      if (!s) return;
+      if (campo === "sigla") {
+        const patNova = normalizarPatente(valor);
+        const erroLimite = validarLimiteAltoComando(patNova);
+        if (erroLimite) {
+          showToast(erroLimite);
+          renderSolicitacoes();
+          return;
+        }
+        s.sigla = patNova;
+        s.funcao = isComandoAltoEscalao(patNova) ? FUNCAO_ALTO_COMANDO : FUNCAO_PADRAO;
+      } else {
+        s[campo] = valor;
+      }
+      localStorage.setItem("hp_solicitacoes_v1", JSON.stringify(solicitacoes));
+      agendarSincronizacaoNuvem();
+    }
+
+    function aceitarSolicitacao(id) {
+      if (!adminLiberado) return;
+      const s = solicitacoes.find(item => item.id === id);
+      if (!s) return;
+
+      const patFinal = normalizarPatente(s.sigla);
+      const erroLimite = validarLimiteAltoComando(patFinal);
+      if (erroLimite) {
+        showToast(erroLimite);
+        return;
+      }
+
+      const usados = new Set([
+        ...membros.map(m => Number(m.id)),
+        ...membrosEmFerias.map(f => Number(f.id))
+      ]);
+      const novoId = isIdQuatroDigitos(Number(s.id)) && !usados.has(Number(s.id))
+        ? Number(s.id)
+        : gerarIdQuatroDigitosUnico(usados);
+
+      const ehAltoComando = isComandoAltoEscalao(patFinal);
+      const funcFinal = ehAltoComando ? FUNCAO_ALTO_COMANDO : FUNCAO_PADRAO;
+
+      membros.unshift({
+        id: novoId,
+        sigla: patFinal,
+        nome: s.nome,
+        discord: s.discord,
+        turno: ehAltoComando ? "" : s.turno,
+        funcao: funcFinal,
+        avalAtualizacao: false,
+        instrucaoTeorica: s.instrucaoTeorica === "Sim",
+        instrucaoPratica: s.instrucaoPratica === "Sim"
+      });
+      solicitacoes = solicitacoes.filter(item => item.id !== id);
+
+      registrarLog(`${s.nome} ingressou no efetivo (${patFinal}${ehAltoComando ? "" : ` • ${s.turno}`}) • Função: ${funcFinal}`, novoId, "jaleco-up");
+      localStorage.setItem("hp_membros_unificado_v1", JSON.stringify(membros));
+      salvarSolicitacoes();
+      renderMembros();
+      agendarSincronizacaoNuvem();
+      showToast(`${s.nome} aceito no efetivo! ID #${novoId}`);
+    }
+
+    function recusarSolicitacao(id) {
+      if (!adminLiberado) return;
+      const s = solicitacoes.find(item => item.id === id);
+      solicitacoes = solicitacoes.filter(item => item.id !== id);
+      if (s) {
+        registrarLog(`Solicitação de ingresso de ${s.nome} recusada`, s.id, "jaleco-down");
+      }
+      salvarSolicitacoes();
+      showToast("Solicitação recusada.");
+    }
+
+    function renderSolicitacoes() {
+      const countEl = document.getElementById("solicitacoesCount");
+      const listEl = document.getElementById("listaSolicitacoes");
+      if (!countEl || !listEl) return;
+
+      countEl.textContent = solicitacoes.length;
+      if (!solicitacoes.length) {
+        listEl.innerHTML = `<p style="font-size:12.5px; color:var(--muted);">Nenhuma solicitação de ingresso pendente.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = solicitacoes.map(s => `
+        <div class="solicitacao-item">
+          <div class="solicitacao-topo">
+            <span class="patente-badge">${normalizarPatente(s.sigla)}</span>
+            <strong style="font-size:15px; color:#fff;">${s.nome}</strong>
+            <span style="font-size:12px; color:#c7d2fe;">${normalizarAt(s.discord)}</span>
+            <span class="meta-banner meta-turno">${s.turno}</span>
+          </div>
+          <div class="solicitacao-meta">
+            <span class="inst-pill ok">HC: ${s.temHC || "Sim"}</span>
+            <span class="inst-pill ok">Idade: ${s.idade || 16}+</span>
+            <span class="inst-pill ${s.instrucaoTeorica === "Sim" ? "ok" : "no"}">Instrução Teórica: ${s.instrucaoTeorica}</span>
+            <span class="inst-pill ${s.instrucaoPratica === "Sim" ? "ok" : "no"}">Instrução Prática: ${s.instrucaoPratica}</span>
+          </div>
+          <div class="solicitacao-ajustes">
+            <select class="role-select-inline" aria-label="Patente na aprovação" onchange="atualizarCampoSolicitacao(${s.id}, 'sigla', this.value)">
+              ${PATENTES.map(p => `<option value="${p.sigla}" ${normalizarPatente(s.sigla) === p.sigla ? "selected" : ""}>${p.sigla}</option>`).join("")}
+            </select>
+            <select class="role-select-inline" aria-label="Turno na aprovação" onchange="atualizarCampoSolicitacao(${s.id}, 'turno', this.value)">
+              ${turnos.map(t => `<option value="${t}" ${s.turno === t ? "selected" : ""}>${t}</option>`).join("")}
+            </select>
+          </div>
+          <div class="solicitacao-btns">
+            <button type="button" class="btn green sm" style="flex:1;" onclick="aceitarSolicitacao(${s.id})">Aceitar</button>
+            <button type="button" class="btn sm" style="flex:1;" onclick="recusarSolicitacao(${s.id})">Recusar</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    /* FÉRIAS */
+    function duracaoParaMs(duracao) {
+      const dias = duracao === "7D" ? 7 : duracao === "3D" ? 3 : 1;
+      return dias * 24 * 60 * 60 * 1000;
+    }
+
+    function formatarContador00(msRestante) {
+      const totalSeg = Math.max(0, Math.floor(msRestante / 1000));
+      const dias = Math.floor(totalSeg / 86400);
+      const horas = Math.floor((totalSeg % 86400) / 3600);
+      const minutos = Math.floor((totalSeg % 3600) / 60);
+      const segundos = totalSeg % 60;
+      const pad2 = v => String(v).padStart(2, "0");
+      return `${pad2(dias)}D:${pad2(horas)}H:${pad2(minutos)}MIN:${pad2(segundos)}S`;
+    }
+
+    function handleFeriasSubmit(e) {
+      e.preventDefault();
+      const idNum = Number(document.getElementById("feriasId").value);
+      const duracao = document.getElementById("feriasDuracao").value;
+      const motivo = document.getElementById("feriasMotivo").value.trim();
+
+      if (!isIdQuatroDigitos(idNum)) {
+        showToast("Digite um ID válido de 4 algarismos (1000 a 9999).");
+        return;
+      }
+
+      if (membrosEmFerias.some(f => Number(f.id) === idNum)) {
+        showToast(`ID #${idNum} já está em férias.`);
+        return;
+      }
+
+      if (solicitacoesFerias.some(s => Number(s.membroId) === idNum)) {
+        showToast(`Já existe solicitação de férias pendente para o ID #${idNum}.`);
+        return;
+      }
+
+      const membro = membros.find(m => Number(m.id) === idNum);
+      if (!membro) {
+        showToast(`ID #${idNum} não encontrado no efetivo.`);
+        return;
+      }
+
+      solicitacoesFerias.unshift({
+        id: Date.now(),
+        membroId: membro.id,
+        sigla: normalizarPatente(membro.sigla),
+        nome: membro.nome,
+        discord: normalizarAt(membro.discord),
+        turno: membro.turno,
+        funcao: normalizarFuncao(membro.funcao, membro.sigla),
+        instrucaoTeorica: Boolean(membro.instrucaoTeorica),
+        instrucaoPratica: Boolean(membro.instrucaoPratica),
+        duracao,
+        motivo
+      });
+
+      document.getElementById("formFerias").reset();
+      salvarSolicitacoesFerias();
+      showToast("Solicitação de férias enviada!");
+    }
+
+    function darFerias(solId) {
+      if (!adminLiberado) return;
+      const pedido = solicitacoesFerias.find(s => s.id === solId);
+      if (!pedido) return;
+
+      const idxMembro = membros.findIndex(m => Number(m.id) === Number(pedido.membroId));
+      const baseMembro = idxMembro >= 0
+        ? { ...membros[idxMembro], funcao: normalizarFuncao(membros[idxMembro].funcao, membros[idxMembro].sigla) }
+        : {
+            id: pedido.membroId,
+            sigla: normalizarPatente(pedido.sigla),
+            nome: pedido.nome,
+            discord: normalizarAt(pedido.discord),
+            turno: pedido.turno || "",
+            funcao: normalizarFuncao(pedido.funcao, pedido.sigla),
+            avalAtualizacao: false,
+            instrucaoTeorica: Boolean(pedido.instrucaoTeorica),
+            instrucaoPratica: Boolean(pedido.instrucaoPratica)
+          };
+
+      if (idxMembro >= 0) {
+        membros.splice(idxMembro, 1);
+      }
+
+      const fimEm = Date.now() + duracaoParaMs(pedido.duracao);
+      membrosEmFerias.unshift({
+        ...baseMembro,
+        avalAtualizacao: false,
+        duracao: pedido.duracao,
+        motivo: pedido.motivo,
+        fimEm
+      });
+
+      solicitacoesFerias = solicitacoesFerias.filter(s => s.id !== solId);
+      registrarLog(`${baseMembro.nome} entrou em férias (${pedido.duracao})`, baseMembro.id, "info-edit");
+      localStorage.setItem("hp_membros_unificado_v1", JSON.stringify(membros));
+      salvarSolicitacoesFerias();
+      salvarEmFerias();
+      renderMembros();
+      agendarSincronizacaoNuvem();
+      showToast(`Férias (${pedido.duracao}) concedidas a ${baseMembro.nome}!`);
+    }
+
+    function recusarFerias(solId) {
+      if (!adminLiberado) return;
+      const pedido = solicitacoesFerias.find(s => s.id === solId);
+      solicitacoesFerias = solicitacoesFerias.filter(s => s.id !== solId);
+      if (pedido) {
+        registrarLog(`Solicitação de férias de ${pedido.nome} recusada`, pedido.membroId, "jaleco-down");
+      }
+      salvarSolicitacoesFerias();
+      showToast("Solicitação de férias recusada.");
+    }
+
+    function devolverDoFerias(membroId) {
+      const idx = membrosEmFerias.findIndex(f => Number(f.id) === Number(membroId));
+      if (idx < 0) return;
+
+      const f = membrosEmFerias[idx];
+      const patRestaurada = normalizarPatente(f.sigla);
+      const erroLimite = validarLimiteAltoComando(patRestaurada, f.id);
+      const patFinal = erroLimite ? "PLA" : patRestaurada;
+
+      const restaurado = {
+        id: f.id,
+        sigla: patFinal,
+        nome: f.nome,
+        discord: normalizarAt(f.discord),
+        turno: isComandoAltoEscalao(patFinal) ? "" : (f.turno || turnos[0] || "Noite"),
+        funcao: normalizarFuncao(f.funcao, patFinal),
+        avalAtualizacao: false,
+        instrucaoTeorica: Boolean(f.instrucaoTeorica),
+        instrucaoPratica: Boolean(f.instrucaoPratica)
+      };
+
+      membrosEmFerias.splice(idx, 1);
+      if (!membros.some(m => Number(m.id) === Number(restaurado.id))) {
+        membros.unshift(restaurado);
+      }
+
+      registrarLog(`${restaurado.nome} retornou das férias ao efetivo`, restaurado.id, "jaleco-up");
+      localStorage.setItem("hp_membros_unificado_v1", JSON.stringify(membros));
+      salvarEmFerias();
+      renderMembros();
+      agendarSincronizacaoNuvem();
+    }
+
+    function processarContadoresFerias() {
+      if (!membrosEmFerias.length) return;
+      const agora = Date.now();
+      const expirados = membrosEmFerias.filter(f => Number(f.fimEm) <= agora);
+
+      if (expirados.length) {
+        expirados.forEach(f => devolverDoFerias(f.id));
+        return;
+      }
+
+      membrosEmFerias.forEach(f => {
+        const el = document.getElementById(`ferias-timer-${f.id}`);
+        if (el) {
+          el.textContent = formatarContador00(Number(f.fimEm) - agora);
+        }
+      });
+    }
+
+    function renderSolicitacoesFerias() {
+      const countEl = document.getElementById("solicitacoesFeriasCount");
+      const listEl = document.getElementById("listaSolicitacoesFerias");
+      if (!countEl || !listEl) return;
+
+      countEl.textContent = solicitacoesFerias.length;
+      if (!solicitacoesFerias.length) {
+        listEl.innerHTML = `<p style="font-size:12.5px; color:var(--muted);">Nenhuma solicitação de férias pendente.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = solicitacoesFerias.map(s => `
+        <div class="solicitacao-item ferias">
+          <div class="solicitacao-topo">
+            <span class="patente-badge">${normalizarPatente(s.sigla)}</span>
+            <strong style="font-size:15px; color:#fff;">${s.nome}</strong>
+            <span class="id-chip">ID #${s.membroId}</span>
+            <span class="tag blue">${s.duracao}</span>
+          </div>
+          <div class="solicitacao-motivo"><strong>Motivo:</strong> ${s.motivo}</div>
+          <div class="solicitacao-btns">
+            <button type="button" class="btn green sm" style="flex:1;" onclick="darFerias(${s.id})">Dar Férias</button>
+            <button type="button" class="btn sm" style="flex:1;" onclick="recusarFerias(${s.id})">Não</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderEmFerias() {
+      const countEl = document.getElementById("emFeriasCount");
+      const listEl = document.getElementById("listaEmFerias");
+      if (!countEl || !listEl) return;
+
+      countEl.textContent = membrosEmFerias.length;
+      if (!membrosEmFerias.length) {
+        listEl.innerHTML = `<p style="font-size:12.5px; color:var(--muted);">Nenhum membro em férias no momento.</p>`;
+        return;
+      }
+
+      const agora = Date.now();
+      listEl.innerHTML = membrosEmFerias.map(f => {
+        const at = normalizarAt(f.discord);
+        const funcExibicao = normalizarFuncao(f.funcao, f.sigla);
+        return `
+          <div class="ferias-card">
+            <div class="solicitacao-topo">
+              <span class="patente-badge">${normalizarPatente(f.sigla)}</span>
+              <strong style="font-size:15.5px; color:#fff;">${f.nome}</strong>
+              <span class="id-chip admin-only">ID #${f.id}</span>
+              <button type="button" class="discord-copy-btn" onclick="copiarDiscord('${at}')" title="Copiar @ do Discord" aria-label="Copiar @ do Discord">
+                ${DISCORD_ICON_SVG}
+              </button>
+              <span class="tag blue">${f.duracao}</span>
+            </div>
+            <div class="solicitacao-meta">
+              ${f.turno ? `<span class="meta-banner meta-turno">${f.turno}</span>` : ""}
+              <span class="meta-banner meta-funcao">Função: ${funcExibicao}</span>
+              <span id="ferias-timer-${f.id}" class="countdown-badge">${formatarContador00(Number(f.fimEm) - agora)}</span>
+            </div>
+            <div class="solicitacao-motivo"><strong>Motivo:</strong> ${f.motivo}</div>
+            ${adminLiberado ? `<button type="button" class="btn sec sm" onclick="devolverDoFerias(${f.id})">Encerrar Férias Agora</button>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* DESLIGAMENTO */
+    function handleSaidaSubmit(e) {
+      e.preventDefault();
+      const idNum = Number(document.getElementById("outId").value);
+      const motivo = document.getElementById("outMotivo").value.trim();
+
+      if (!isIdQuatroDigitos(idNum)) {
+        showToast("Digite um ID válido de 4 algarismos (1000 a 9999).");
+        return;
+      }
+
+      const membro = membros.find(m => Number(m.id) === idNum) || membrosEmFerias.find(f => Number(f.id) === idNum);
+      if (!membro) {
+        showToast(`ID #${idNum} não encontrado.`);
+        return;
+      }
+
+      const jaPendente = desligamentos.some(d => Number(d.membroId) === idNum);
+      if (jaPendente) {
+        showToast(`Já existe solicitação de desligamento pendente para o ID #${idNum}.`);
+        return;
+      }
+
+      const novoPedido = {
+        id: Date.now(),
+        membroId: membro.id,
+        sigla: normalizarPatente(membro.sigla),
+        nome: membro.nome,
+        discord: normalizarAt(membro.discord),
+        turno: membro.turno,
+        funcao: normalizarFuncao(membro.funcao, membro.sigla),
+        motivo
+      };
+
+      desligamentos.unshift(novoPedido);
+      document.getElementById("formDesligamento").reset();
+      salvarDesligamentos();
+      showToast("Solicitação de desligamento enviada!");
+    }
+
+    function obterSolicitanteDesligamento(d) {
+      const atual = membros.find(m => Number(m.id) === Number(d.membroId)) || membrosEmFerias.find(f => Number(f.id) === Number(d.membroId));
+      const siglaResolvida = normalizarPatente((atual && atual.sigla) || d.sigla);
+      const turnoResolvido = isComandoAltoEscalao(siglaResolvida)
+        ? ""
+        : ((atual && atual.turno) || d.turno || "—");
+
+      return {
+        membroId: d.membroId,
+        sigla: siglaResolvida,
+        nome: (atual && atual.nome) || d.nome || `ID #${d.membroId}`,
+        discord: normalizarAt((atual && atual.discord) || d.discord),
+        turno: turnoResolvido,
+        funcao: normalizarFuncao((atual && atual.funcao) || d.funcao, siglaResolvida)
+      };
+    }
+
+    function aprovarDesligamento(id) {
+      if (!adminLiberado) return;
+      const pedido = desligamentos.find(d => d.id === id);
+      if (!pedido) return;
+
+      const info = obterSolicitanteDesligamento(pedido);
+      const motivoTexto = (pedido.motivo || "").trim();
+      membros = membros.filter(m => Number(m.id) !== Number(pedido.membroId));
+      membrosEmFerias = membrosEmFerias.filter(f => Number(f.id) !== Number(pedido.membroId));
+      desligamentos = desligamentos.filter(d => d.id !== id);
+
+      registrarLog(
+        `${info.nome} (${info.sigla}${info.turno ? ` • ${info.turno}` : ""}) foi desligado do efetivo${motivoTexto ? ` • Motivo: ${motivoTexto}` : ""}`,
+        info.membroId,
+        "jaleco-down"
+      );
+      localStorage.setItem("hp_membros_unificado_v1", JSON.stringify(membros));
+      salvarEmFerias();
+      salvarDesligamentos();
+      renderMembros();
+      agendarSincronizacaoNuvem();
+      showToast(`Desligamento de ${info.nome} aprovado!`);
+    }
+
+    function recusarDesligamento(id) {
+      if (!adminLiberado) return;
+      const pedido = desligamentos.find(d => d.id === id);
+      desligamentos = desligamentos.filter(d => d.id !== id);
+      if (pedido) {
+        const info = obterSolicitanteDesligamento(pedido);
+        registrarLog(`Pedido de desligamento de ${info.nome} recusado`, info.membroId, "padrao");
+      }
+      salvarDesligamentos();
+      showToast("Pedido de desligamento recusado.");
+    }
+
+    function renderDesligamentos() {
+      const countEl = document.getElementById("desligamentosCount");
+      const listEl = document.getElementById("listaDesligamentos");
+      if (!countEl || !listEl) return;
+
+      countEl.textContent = desligamentos.length;
+      if (!desligamentos.length) {
+        listEl.innerHTML = `<p style="font-size:12.5px; color:var(--muted);">Nenhuma solicitação de desligamento pendente.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = desligamentos.map(d => {
+        const info = obterSolicitanteDesligamento(d);
+        return `
+          <div class="solicitacao-item saida">
+            <div class="solicitacao-topo">
+              <span class="patente-badge">${info.sigla}</span>
+              <strong style="font-size:15px; color:#fff;">${info.nome}</strong>
+              <span class="id-chip">ID #${info.membroId}</span>
+              <span style="font-size:12px; color:#c7d2fe;">${info.discord}</span>
+              ${info.turno ? `<span class="meta-banner meta-turno">${info.turno}</span>` : ""}
+              <span class="tag blue">${info.funcao}</span>
+            </div>
+            <div class="solicitacao-motivo"><strong>Motivo:</strong> ${d.motivo}</div>
+            <div class="solicitacao-btns">
+              <button type="button" class="btn green sm" style="flex:1;" onclick="aprovarDesligamento(${d.id})">Aprovar Desligamento</button>
+              <button type="button" class="btn sm" style="flex:1;" onclick="recusarDesligamento(${d.id})">Recusar</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* EFETIVO */
+    function alterarFuncao(id, novaFuncao) {
+      if (!adminLiberado) return;
+      const m = membros.find(x => x.id === id);
+      if (!m) return;
+      const funcaoAntiga = normalizarFuncao(m.funcao, m.sigla);
+      const funcaoLimpa = normalizarFuncao(novaFuncao, m.sigla);
+      if (funcaoAntiga === funcaoLimpa) return;
+      m.funcao = funcaoLimpa;
+      registrarLog(`${m.nome} recebeu função "${funcaoLimpa}" pela gestão (antes: ${funcaoAntiga})`, m.id, "padrao");
+      salvarMembros();
+      showToast(`Função de ${m.nome}: ${funcaoLimpa}`);
+    }
+
+    function alterarPatente(id, delta) {
+      if (!adminLiberado) return;
+      const m = membros.find(x => x.id === id);
+      if (!m) return;
+      const atualNorm = normalizarPatente(m.sigla);
+      const idx = PATENTES.findIndex(p => p.sigla === atualNorm);
+      const prox = idx + delta;
+      if (prox >= 0 && prox < PATENTES.length) {
+        const patAntiga = m.sigla;
+        const patNova = PATENTES[prox].sigla;
+        const erroLimite = validarLimiteAltoComando(patNova, m.id);
+        if (erroLimite) {
+          showToast(erroLimite);
+          return;
+        }
+        m.sigla = patNova;
+        if (isComandoAltoEscalao(patNova)) {
+          m.turno = "";
+          m.funcao = FUNCAO_ALTO_COMANDO;
+        } else {
+          if (!m.turno) m.turno = turnos[0] || "Noite";
+          if (normalizarFuncao(m.funcao) === FUNCAO_ALTO_COMANDO) {
+            m.funcao = FUNCAO_PADRAO;
+          }
+        }
+        registrarLog(
+          delta > 0
+            ? `${m.nome} subiu jaleco (${patAntiga} → ${patNova})`
+            : `${m.nome} desceu jaleco (${patAntiga} → ${patNova})`,
+          m.id,
+          delta > 0 ? "jaleco-up" : "jaleco-down"
+        );
+        salvarMembros();
+        showToast(`Patente: ${m.sigla}`);
+      }
+    }
+
+    function removerMembro(id) {
+      if (!adminLiberado) return;
+      const m = membros.find(x => x.id === id);
+      membros = membros.filter(x => x.id !== id);
+      expandidos.delete(id);
+      editoresAbertos.delete(id);
+      if (m) {
+        registrarLog(`${m.nome} foi removido do efetivo`, m.id, "jaleco-down");
+      }
+      salvarMembros();
+      showToast("Membro removido do efetivo.");
+    }
+
+    function onFiltroChange() {
+      paginaAtual = 1;
+      renderMembros();
+    }
+
+    function filtrarSemInstrucoes() {
+      document.getElementById("fltTeorica").value = "nao";
+      document.getElementById("fltPratica").value = "nao";
+      paginaAtual = 1;
+      renderMembros();
+      showToast("Exibindo quem não fez Teórica e Prática.");
+    }
+
+    function limparFiltros() {
+      document.getElementById("fltNome").value = "";
+      document.getElementById("fltDiscord").value = "";
+      document.getElementById("fltPatente").value = "";
+      document.getElementById("fltTurno").value = "";
+      document.getElementById("fltFuncao").value = "";
+      document.getElementById("fltTeorica").value = "";
+      document.getElementById("fltPratica").value = "";
+      paginaAtual = 1;
+      renderMembros();
+    }
+
+    function mudarPagina(novaPagina) {
+      const totalPaginas = Math.max(1, Math.ceil(getFiltrados().length / POR_PAGINA));
+      paginaAtual = Math.min(Math.max(1, novaPagina), totalPaginas);
+      renderMembros();
+      document.getElementById("listaMembros")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function membroCorrespondeFuncaoFiltro(m, fFunc) {
+      if (!fFunc) return true;
+      if (fFunc === "Alto Comando") {
+        return isComandoAltoEscalao(m) || normalizarFuncao(m.funcao, m.sigla) === FUNCAO_ALTO_COMANDO;
+      }
+      if (isComandoAltoEscalao(m)) return false;
+      return normalizarFuncao(m.funcao, m.sigla) === normalizarFuncao(fFunc);
+    }
+
+    function getFiltrados() {
+      const fNome = (document.getElementById("fltNome").value || "").toLowerCase().trim();
+      const fDc = (document.getElementById("fltDiscord").value || "").toLowerCase().trim();
+      const fPat = normalizarPatente(document.getElementById("fltPatente").value);
+      const temFiltroPat = Boolean(document.getElementById("fltPatente").value);
+      const fTurno = document.getElementById("fltTurno").value;
+      const fFunc = document.getElementById("fltFuncao").value;
+      const fTeorica = document.getElementById("fltTeorica").value;
+      const fPratica = document.getElementById("fltPratica").value;
+      const incluirAltoComando = fFunc === "Alto Comando" || temFiltroPat;
+
+      return membros.filter(m => {
+        if (isComandoAltoEscalao(m) && !incluirAltoComando) return false;
+        const matchNome = !fNome || m.nome.toLowerCase().includes(fNome);
+        const matchDc = !fDc || normalizarAt(m.discord).toLowerCase().includes(fDc);
+        const matchPat = !temFiltroPat || normalizarPatente(m.sigla) === fPat;
+        const matchTurno = !fTurno || m.turno === fTurno;
+        const matchFunc = membroCorrespondeFuncaoFiltro(m, fFunc);
+        const matchTeorica = !fTeorica || (fTeorica === "sim" ? Boolean(m.instrucaoTeorica) : !Boolean(m.instrucaoTeorica));
+        const matchPratica = !fPratica || (fPratica === "sim" ? Boolean(m.instrucaoPratica) : !Boolean(m.instrucaoPratica));
+        return matchNome && matchDc && matchPat && matchTurno && matchFunc && matchTeorica && matchPratica;
+      });
+    }
+
+    function getDescricaoFiltroAtivo() {
+      const fNome = (document.getElementById("fltNome").value || "").trim();
+      const fDc = (document.getElementById("fltDiscord").value || "").trim();
+      const fPat = document.getElementById("fltPatente").value;
+      const fTurno = document.getElementById("fltTurno").value;
+      const fFunc = document.getElementById("fltFuncao").value;
+      const fTeorica = document.getElementById("fltTeorica").value;
+      const fPratica = document.getElementById("fltPratica").value;
+
+      const partes = [];
+      if (fTurno) partes.push(`Turno: ${fTurno}`);
+      if (fPat) partes.push(`Patente: ${normalizarPatente(fPat)}`);
+      if (fFunc) partes.push(`Função: ${fFunc}`);
+      if (fNome) partes.push(`Nome: ${fNome}`);
+      if (fDc) partes.push(`Discord: ${fDc}`);
+      if (fTeorica) partes.push(`Teórica: ${fTeorica === "sim" ? "Feita" : "Não feita"}`);
+      if (fPratica) partes.push(`Prática: ${fPratica === "sim" ? "Feita" : "Não feita"}`);
+      return partes.length ? partes.join(" • ") : "Todos do Efetivo (exceto Comando)";
+    }
+
+    function gerarSlugFiltro() {
+      const desc = getDescricaoFiltroAtivo()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      return desc || "efetivo";
+    }
+
+    /* EXPORTAR PNG DO FILTRO ATUAL */
+    function exportarFiltroPNG() {
+      const lista = getFiltrados();
+      if (!lista.length) {
+        showToast("Nenhum membro no filtro para gerar PNG.");
+        return;
+      }
+
+      const filtroLabel = getDescricaoFiltroAtivo();
+      const agora = new Date().toLocaleString("pt-BR");
+
+      const largura = 900;
+      const topoAltura = 128;
+      const linhaAltura = 46;
+      const rodapeAltura = 44;
+      const altura = topoAltura + (lista.length * linhaAltura) + rodapeAltura;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = largura;
+      canvas.height = altura;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#080c14";
+      ctx.fillRect(0, 0, largura, altura);
+
+      ctx.fillStyle = "#111827";
+      ctx.fillRect(20, 18, largura - 40, topoAltura - 28);
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(20, 18, largura - 40, topoAltura - 28);
+
+      ctx.fillStyle = "#fef3c7";
+      ctx.font = "900 22px sans-serif";
+      ctx.fillText("HOSPITAL DE MESA • RELATÓRIO DE EFETIVO", 38, 52);
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "700 14px sans-serif";
+      ctx.fillText(`Filtro: ${filtroLabel}  |  Total: ${lista.length}`, 38, 80);
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "600 12px sans-serif";
+      ctx.fillText(`Gerado em: ${agora}`, 38, 102);
+
+      lista.forEach((m, index) => {
+        const y = topoAltura + (index * linhaAltura);
+        ctx.fillStyle = index % 2 === 0 ? "#131c2e" : "#0f172a";
+        ctx.fillRect(20, y, largura - 40, linhaAltura - 6);
+        ctx.strokeStyle = "#2a3a58";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(20, y, largura - 40, linhaAltura - 6);
+
+        const rotuloPat = normalizarPatente(m.sigla);
+        ctx.fillStyle = "#fca5a5";
+        ctx.font = "800 13px sans-serif";
+        ctx.fillText(`[${rotuloPat}]`, 36, y + 24);
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "800 14px sans-serif";
+        ctx.fillText(m.nome, 155, y + 24);
+
+        ctx.fillStyle = "#c7d2fe";
+        ctx.font = "700 12.5px sans-serif";
+        ctx.fillText(normalizarAt(m.discord), 430, y + 24);
+
+        ctx.fillStyle = "#bae6fd";
+        ctx.font = "800 12.5px sans-serif";
+        const funcLabel = normalizarFuncao(m.funcao, m.sigla);
+        const infoExtra = isComandoAltoEscalao(m)
+          ? `${funcLabel}`
+          : `${m.turno} • ${funcLabel}`;
+        ctx.fillText(infoExtra, 650, y + 24);
+      });
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "700 12px sans-serif";
+      ctx.fillText("Aliança Médica • One State RP", 38, altura - 16);
+
+      const link = document.createElement("a");
+      link.download = `efetivo-${gerarSlugFiltro()}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showToast("PNG do filtro gerado!");
+    }
+
+    function copiarDiscord(dc) {
+      const at = normalizarAt(dc);
+      copiarTexto(at, at);
+    }
+
+    function copiarUm(id) {
+      const m = membros.find(x => x.id === id);
+      if (!m) return;
+      copiarTexto(formatarLinha(m), "Copiado!");
+    }
+
+    function copiarTodosFiltrados() {
+      const lista = getFiltrados();
+      if (!lista.length) return;
+      const texto = lista.map(formatarLinha).join("\n");
+      copiarTexto(texto, `${lista.length} linha(s) copiada(s)!`);
+    }
+
+    function renderInstrucoesBadgesHTML(m) {
+      const teoricaOk = Boolean(m.instrucaoTeorica);
+      const praticaOk = Boolean(m.instrucaoPratica);
+
+      return `
+        <span class="instrucao-status-pill ${teoricaOk ? "feita" : "nao-feita"}" title="${teoricaOk ? "Instrução Teórica realizada" : "Instrução Teórica pendente"}">
+          <span class="instrucao-dot"></span>Teórica
+        </span>
+        <span class="instrucao-status-pill ${praticaOk ? "feita" : "nao-feita"}" title="${praticaOk ? "Instrução Prática realizada" : "Instrução Prática pendente"}">
+          <span class="instrucao-dot"></span>Prática
+        </span>
+      `;
+    }
+
+    function renderPerfilFuncaoHTML(m) {
+      const funcAtual = normalizarFuncao(m.funcao, m.sigla);
+      const isLeader = funcAtual === "Lider de Turno" || funcAtual === FUNCAO_ALTO_COMANDO || isComandoAltoEscalao(m);
+
+      return `
+        <div class="perfil-funcao-box">
+          <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+            <span class="perfil-funcao-label">Função no Efetivo:</span>
+            <span class="meta-banner meta-funcao ${isLeader ? "lider" : ""}">${funcAtual}</span>
+          </div>
+          <div class="admin-only" style="display:inline-flex; align-items:center; gap:6px;">
+            <label for="func-membro-${m.id}" style="margin:0; font-size:11px; color:var(--gold-soft);">Definir função:</label>
+            <select id="func-membro-${m.id}" class="role-select-inline" aria-label="Definir função do membro" onchange="alterarFuncao(${m.id}, this.value)">
+              ${opcoesFuncaoHTML(funcAtual, m.sigla)}
+            </select>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEditBoxHTML(m) {
+      const isOpen = editoresAbertos.has(m.id) && (m.avalAtualizacao || adminLiberado);
+      const patAtual = normalizarPatente(m.sigla);
+      const funcAtual = normalizarFuncao(m.funcao, patAtual);
+      const ocultarTurno = isComandoAltoEscalao(patAtual);
+      const listaTurnosEdit = turnos.includes(m.turno) || !m.turno ? turnos : [m.turno, ...turnos];
+
+      return `
+        <div class="member-edit-box ${isOpen ? "open" : ""}">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+            <strong style="font-size:12px; color:#86efac;">Editar Informações</strong>
+            <span class="aval-pill ok">ID #${m.id}</span>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label>Nome</label>
+              <input type="text" id="edit-nome-${m.id}" value="${m.nome.replace(/"/g, "&quot;")}" />
+            </div>
+            <div>
+              <label>@ Discord</label>
+              <input type="text" id="edit-dc-${m.id}" value="${normalizarAt(m.discord).replace(/"/g, "&quot;")}" />
+            </div>
+            <div>
+              <label>Patente</label>
+              <select id="edit-pat-${m.id}">
+                ${PATENTES.map(p => `<option value="${p.sigla}" ${patAtual === p.sigla ? "selected" : ""}>${p.sigla} — ${p.nome}</option>`).join("")}
+              </select>
+            </div>
+            ${ocultarTurno ? "" : `
+            <div>
+              <label>Turno</label>
+              <select id="edit-turno-${m.id}">
+                ${listaTurnosEdit.map(t => `<option value="${t}" ${m.turno === t ? "selected" : ""}>${t}</option>`).join("")}
+              </select>
+            </div>
+            `}
+          </div>
+
+          <div class="admin-only" style="margin-top:8px;">
+            <label>Função (Gestão)</label>
+            <select id="edit-func-${m.id}">
+              ${opcoesFuncaoHTML(funcAtual, patAtual)}
+            </select>
+          </div>
+
+          <button type="button" class="btn gold sm" style="width:100%; margin-top:10px;" onclick="salvarEdicaoMembro(${m.id})">
+            Salvar Alterações
+          </button>
+        </div>
+      `;
+    }
+
+    function renderActionsHTML(m) {
+      const avalOk = Boolean(m.avalAtualizacao);
+      const teoricaOk = Boolean(m.instrucaoTeorica);
+      const praticaOk = Boolean(m.instrucaoPratica);
+
+      return `
+        <div class="member-actions">
+          <button type="button" class="btn play-btn" onclick="openIdEdicaoModal(${m.id})" title="Inserir ID de 4 algarismos para editar" aria-label="Inserir ID de 4 algarismos para editar">▶️</button>
+          <button type="button" class="btn ${teoricaOk ? "inst-toggle-ok" : "inst-toggle-no"} sm admin-only" onclick="alternarInstrucaoMembro(${m.id}, 'teorica')" title="Alternar status da Instrução Teórica">
+            Teórica: ${teoricaOk ? "Feita" : "Pendente"}
+          </button>
+          <button type="button" class="btn ${praticaOk ? "inst-toggle-ok" : "inst-toggle-no"} sm admin-only" onclick="alternarInstrucaoMembro(${m.id}, 'pratica')" title="Alternar status da Instrução Prática">
+            Prática: ${praticaOk ? "Feita" : "Pendente"}
+          </button>
+          <button type="button" class="btn ${avalOk ? "sec" : "green"} sm admin-only" onclick="alternarAvalAtualizacao(${m.id})">
+            ${avalOk ? `Tirar Aval (ID #${m.id})` : `Dar Aval (ID #${m.id})`}
+          </button>
+          <button type="button" class="btn gold icon-btn admin-only" onclick="copiarUm(${m.id})" title="Copiar linha completa" aria-label="Copiar linha completa">📋</button>
+          <button type="button" class="btn sec icon-btn admin-only" onclick="alterarPatente(${m.id}, 1)" title="Subir patente" aria-label="Subir patente">🔼</button>
+          <button type="button" class="btn sec icon-btn admin-only" onclick="alterarPatente(${m.id}, -1)" title="Descer patente" aria-label="Descer patente">🔽</button>
+          <button type="button" class="btn sm admin-only" onclick="removerMembro(${m.id})">Excluir</button>
+        </div>
+        ${renderEditBoxHTML(m)}
+      `;
+    }
+
+    function renderSlotComando(m, isChefe) {
+      if (!m) {
+        return `<div class="comando-vazio">${isChefe ? "Vaga MÉDICO-CHEFE disponível (0/1)" : "Vaga MED SUB CHEFE disponível"}</div>`;
+      }
+      const isExpanded = expandidos.has(m.id);
+      const at = normalizarAt(m.discord);
+      const funcAtual = normalizarFuncao(m.funcao, m.sigla);
+
+      return `
+        <div class="comando-slot ${isChefe ? "chefe" : ""} ${isExpanded ? "expanded" : ""}">
+          <button type="button" class="comando-trigger" onclick="toggleExpand(${m.id})" aria-expanded="${isExpanded}">
+            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px;">
+              <span class="comando-tag">${isChefe ? "MED CHEFE" : "MED SUB CHEFE"}</span>
+              <span class="comando-nome">${m.nome}</span>
+              <span class="funcao-inline-badge lider">${funcAtual}</span>
+            </div>
+            <span class="expand-caret">${isExpanded ? "▲" : "▼"}</span>
+          </button>
+
+          <div class="comando-detalhes">
+            <div class="member-line-2">
+              <span class="id-chip admin-only">ID #${m.id}</span>
+              <button type="button" class="discord-copy-btn" onclick="copiarDiscord('${at}')" title="Copiar @ do Discord" aria-label="Copiar @ do Discord">
+                ${DISCORD_ICON_SVG}
+              </button>
+              ${renderInstrucoesBadgesHTML(m)}
+              ${m.avalAtualizacao ? `<span class="aval-pill ok">Aval Liberado</span>` : ""}
+            </div>
+            ${renderPerfilFuncaoHTML(m)}
+            ${renderActionsHTML(m)}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderComandoExclusivo() {
+      const chefes = membros.filter(m => normalizarPatente(m.sigla) === "MÉDICO-CHEFE").slice(0, MAX_MEDICO_CHEFE);
+      const subs = membros.filter(m => normalizarPatente(m.sigla) === "MED SUB CHEFE").slice(0, MAX_MED_SUB_CHEFE);
+      const box = document.getElementById("comandoExclusivoBox");
+
+      const linha1 = chefes.length
+        ? chefes.map(c => renderSlotComando(c, true)).join("")
+        : renderSlotComando(null, true);
+
+      const slotsSub = [];
+      for (let i = 0; i < MAX_MED_SUB_CHEFE; i++) {
+        slotsSub.push(renderSlotComando(subs[i] || null, false));
+      }
+
+      box.innerHTML = `
+        <div class="comando-chefe-linha">${linha1}</div>
+        <div class="comando-sub-linha">${slotsSub.join("")}</div>
+      `;
+    }
+
+    function renderHierarquiaTurno() {
+      const fTurno = document.getElementById("fltTurno").value;
+      const box = document.getElementById("turnoHierarquiaBox");
+
+      if (!fTurno) {
+        box.style.display = "none";
+        return;
+      }
+
+      const doTurno = membros.filter(m => !isComandoAltoEscalao(m) && m.turno === fTurno);
+      const lideresTurno = doTurno.filter(m => normalizarFuncao(m.funcao, m.sigla) === "Lider de Turno");
+      const subLideres = doTurno.filter(m => normalizarFuncao(m.funcao, m.sigla) === "Sub Líder");
+      const auxiliares = doTurno.filter(m => normalizarFuncao(m.funcao, m.sigla) === "Auxiliar");
+      const medicos = doTurno.filter(m => {
+        const fn = normalizarFuncao(m.funcao, m.sigla);
+        return fn !== "Lider de Turno" && fn !== "Sub Líder" && fn !== "Auxiliar";
+      });
+
+      const renderPills = (arr, vazio) => arr.length
+        ? `<div class="mini-pill-list">${arr.map(m => `<span class="mini-pill"><strong>${normalizarPatente(m.sigla)}</strong> ${m.nome}</span>`).join("")}</div>`
+        : `<p style="font-size:12px; color:var(--muted);">${vazio}</p>`;
+
+      box.style.display = "block";
+      box.innerHTML = `
+        <div style="font-size:13px; font-weight:900; color:var(--gold-light); margin-bottom:8px;">
+          Escala do Turno: ${fTurno}
+        </div>
+
+        <div class="role-group">
+          <div class="role-title">Lider de Turno</div>
+          ${renderPills(lideresTurno, "Nenhum Lider de Turno definido neste turno")}
+        </div>
+
+        <div class="role-group">
+          <div class="role-title">Sub Líder & Auxiliar</div>
+          ${renderPills([...subLideres, ...auxiliares], "Nenhum Sub Líder ou Auxiliar neste turno")}
+        </div>
+
+        <div class="role-group">
+          <div class="role-title">Médico (${medicos.length})</div>
+          ${renderPills(medicos, "Nenhum membro com função Médico neste turno")}
+        </div>
+      `;
+    }
+
+    function renderPaginacao(totalItens) {
+      const pagBar = document.getElementById("paginacaoEfetivo");
+      if (!pagBar) return;
+
+      const totalPaginas = Math.ceil(totalItens / POR_PAGINA);
+      if (totalPaginas <= 1) {
+        pagBar.style.display = "none";
+        pagBar.innerHTML = "";
+        return;
+      }
+
+      if (paginaAtual > totalPaginas) paginaAtual = totalPaginas;
+      const inicioIdx = (paginaAtual - 1) * POR_PAGINA + 1;
+      const fimIdx = Math.min(totalItens, paginaAtual * POR_PAGINA);
+
+      let numsHtml = "";
+      for (let p = 1; p <= totalPaginas; p++) {
+        numsHtml += `<button type="button" class="page-num-btn ${p === paginaAtual ? "active" : ""}" onclick="mudarPagina(${p})">${p}</button>`;
+      }
+
+      pagBar.style.display = "flex";
+      pagBar.innerHTML = `
+        <div class="pagination-info">Página ${paginaAtual} de ${totalPaginas} (${inicioIdx}–${fimIdx} de ${totalItens})</div>
+        <div class="pagination-btns">
+          <button type="button" class="btn sec sm" ${paginaAtual === 1 ? "disabled" : ""} onclick="mudarPagina(${paginaAtual - 1})">◀ Anterior</button>
+          ${numsHtml}
+          <button type="button" class="btn sec sm" ${paginaAtual === totalPaginas ? "disabled" : ""} onclick="mudarPagina(${paginaAtual + 1})">Próxima ▶</button>
+        </div>
+      `;
+    }
+
+    function renderMembros() {
+      document.getElementById("topTotal").textContent = membros.length;
+      renderComandoExclusivo();
+      renderHierarquiaTurno();
+
+      const lista = getFiltrados();
+      document.getElementById("filteredCount").textContent = lista.length;
+      const container = document.getElementById("listaMembros");
+
+      if (!lista.length) {
+        container.innerHTML = `<p style="font-size:12.5px; color:var(--muted);">Nenhum membro encontrado com esses filtros.</p>`;
+        renderPaginacao(0);
+        return;
+      }
+
+      const totalPaginas = Math.ceil(lista.length / POR_PAGINA);
+      if (paginaAtual > totalPaginas) paginaAtual = totalPaginas;
+      const inicio = (paginaAtual - 1) * POR_PAGINA;
+      const paginaItens = lista.slice(inicio, inicio + POR_PAGINA);
+
+      container.innerHTML = paginaItens.map(m => {
+        const funcAtual = normalizarFuncao(m.funcao, m.sigla);
+        const isLeader = funcAtual === "Lider de Turno" || funcAtual === FUNCAO_ALTO_COMANDO || isComandoAltoEscalao(m);
+        const isExpanded = expandidos.has(m.id);
+        const at = normalizarAt(m.discord);
+        const patExibicao = normalizarPatente(m.sigla);
+
+        return `
+          <div class="member-row-item ${isLeader ? "is-leader" : ""} ${isExpanded ? "expanded" : ""}">
+            <button type="button" class="member-row-trigger" onclick="toggleExpand(${m.id})" aria-expanded="${isExpanded}">
+              <div class="member-line-1">
+                <span class="patente-badge">${patExibicao}</span>
+                <span class="member-name-highlight">${m.nome}</span>
+                <span class="funcao-inline-badge ${isLeader ? "lider" : ""}">${funcAtual}</span>
+                <span class="id-chip admin-only">ID #${m.id}</span>
+              </div>
+              <span class="expand-caret">${isExpanded ? "▲" : "▼"}</span>
+            </button>
+
+            <div class="member-details-panel">
+              <div class="member-line-2">
+                <button type="button" class="discord-copy-btn" onclick="copiarDiscord('${at}')" title="Copiar @ do Discord" aria-label="Copiar @ do Discord">
+                  ${DISCORD_ICON_SVG}
+                </button>
+
+                ${m.turno ? `<span class="meta-banner meta-turno">${m.turno}</span>` : `<span class="meta-banner meta-turno">Alto Comando</span>`}
+                ${renderInstrucoesBadgesHTML(m)}
+                ${m.avalAtualizacao ? `<span class="aval-pill ok">Aval Liberado</span>` : ""}
+              </div>
+
+              ${renderPerfilFuncaoHTML(m)}
+              ${renderActionsHTML(m)}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      renderPaginacao(lista.length);
+    }
+
+    initSelects();
+    carregarDadosMacroSalvos();
+    syncAdminState();
+    processarContadoresFerias();
+    setInterval(processarContadoresFerias, 1000);
+    carregarEstadoNuvem();
+  </script>
+</body>
+</html>
