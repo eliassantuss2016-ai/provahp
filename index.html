@@ -561,7 +561,7 @@
     <script>
         const SUPABASE_CONFIG = {
             url: 'https://vvhgipkuyvypuwchynos.supabase.co',
-            anonKey: 'Sb_publishable_1WC8otda6Z5pxdsnCGtyIA_-szqKIJZ',
+            anonKey: 'sb_publishable_1WC8otda6Z5pxdsnCGtyIA_-szqKIJZ',
             tableName: 'avaliacoes_medicas',
             retakeTableName: 'solicitacoes_refazer_prova',
             examsTableName: 'provas_medicas'
@@ -917,6 +917,7 @@
         }
 
         function loadExamsCatalog() {
+            examsCatalog = [];
             try {
                 const raw = localStorage.getItem(EXAMS_CATALOG_KEY);
                 const parsed = raw ? JSON.parse(raw) : null;
@@ -1065,6 +1066,7 @@
             const statusEl = document.getElementById('exams-sync-status');
             if (!isSupabaseConfigured() || !SUPABASE_CONFIG.examsTableName) {
                 if (statusEl) statusEl.textContent = 'Use o olho para visibilidade ou Copiar para duplicar uma prova e ajustar detalhes.';
+                renderExamsManagerList();
                 return;
             }
 
@@ -1076,9 +1078,9 @@
                 });
 
                 if (!res.ok) {
-                    if (statusEl) {
-                        statusEl.textContent = 'Use o olho para visibilidade ou Copiar para duplicar uma prova e ajustar detalhes.';
-                    }
+                    const errMsg = await parseSupabaseErrorMessage(res);
+                    if (statusEl) statusEl.textContent = `Banco de provas: ${errMsg} (usando catálogo local).`;
+                    renderExamsManagerList();
                     return;
                 }
 
@@ -1090,11 +1092,22 @@
                         ensureValidSelectedExam();
                         saveExamsCatalogLocal();
                         applyActiveExamToCandidateUI();
+                        renderExamsManagerList();
                         if (statusEl) statusEl.textContent = `Sincronizado (${examsCatalog.length} prova(s) na nuvem).`;
+                        return;
                     }
                 }
-            } catch (_) {
-                if (statusEl) statusEl.textContent = 'Provas sincronizadas localmente neste dispositivo.';
+
+                if (examsCatalog.length === 0) {
+                    examsCatalog = [cloneDeep(DEFAULT_EXAM_TEMPLATE)];
+                    saveExamsCatalogLocal();
+                }
+                applyActiveExamToCandidateUI();
+                renderExamsManagerList();
+                if (statusEl) statusEl.textContent = 'Nenhuma prova extra na nuvem ainda — exibindo prova padrão.';
+            } catch (err) {
+                if (statusEl) statusEl.textContent = `Erro de rede ao buscar provas (${err?.message || 'falha'}).`;
+                renderExamsManagerList();
             }
         }
 
